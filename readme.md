@@ -1,71 +1,110 @@
-# 🏏 Local Cricket Scoreboard — Pro Match & Super Over Edition
+# 🏏 SCOREIFY 2.0 — Intelligent Cricket Scoring & Live Match Platform
 
-> **⚡ Zero-Install Digital Cricket Scorer for Local Tournaments, Club Matches & Ground Organizers**
+> **⚡ Full-Stack Digital Cricket Platform for Scorers, Organizers, Players & Spectators**
 >
-> Built with **HTML5**, **CSS3**, and **Vanilla JavaScript** — runs in any mobile or desktop browser, works 100% offline, and exports instant WhatsApp scorecards.
+> Built with **React**, **Vite**, **Tailwind CSS**, **Node.js**, **Socket.IO**, **Prisma ORM**, and **Neon Cloud PostgreSQL**. Hosted live on **Vercel** with continuous deployment.
 
-🚀 **Live App Link:** [**https://**](https://www.google.com/search?q=https%3A%2F%2Fvnp-naga-1201.netlify.app)[**vnp-scoreify.netlify.app**](https://vnp-scoreify.netlify.app/)
+---
 
-## ✨ Why Organizers & Cricketers Love It
+## 🌐 Live Application URLs
 
-* **📱 Built for the Ground**: High-contrast dark stadium theme (`#0b1120` & `#38bdf8`) engineered for clear readability under bright outdoor sunlight.
+* 🚀 **Vercel Live Production App:** [https://scoreify-cricket.vercel.app/](https://scoreify-cricket.vercel.app/)
+* ⚡ **Production Alias:** [https://scoreify-cricket-vnp-naga.vercel.app/](https://scoreify-cricket-vnp-naga.vercel.app/)
+* 📦 **GitHub Pages Mirror:** [https://nagavakkalagadda.github.io/Scoreiify/](https://nagavakkalagadda.github.io/Scoreiify/)
+* 📁 **Source Repository:** [https://github.com/nagavakkalagadda/Scoreiify](https://github.com/nagavakkalagadda/Scoreiify)
 
-* **⚡ Popup-Free One-Tap Scoring**: Inline action drawers for **No-Balls**, **Wides**, **Byes/Leg-Byes**, and **Wickets**—no annoying browser popups.
+---
 
-* **🔥 Official Super Over Tie-Breaker**: Full ICC/T20 Super Over support with 1-over limits, 2-wicket maximums, reverse batting order, and repeat Super Overs.
+## ✨ Key Capabilities & Upgrades
 
-* **📊 Complete Over-by-Over Ledger**: Tracks every delivery badge (`0`, `1`, `4`, `6`, `NB+4`, `FH(6)`, `WD`, `W`) with a live **Over Sum** and end-of-over score.
+### 1. 🔑 Unique 6-Character Scoreify Match ID
+* Every match is assigned a permanent, unique 6-character alphanumeric Match ID (e.g., `X2UZ3X`, `SC7K2P`) generated without ambiguous characters (`0, O, 1, I`).
+* Match IDs are displayed prominently on the live header badge and encoded directly into URL search parameters (`?m=X2UZ3X`).
+* Real-time QR Code modal with downloadable/shareable QR codes and instant WhatsApp scorecard clipboard export.
 
-* **💾 Auto-Save Protection**: Powered by browser `localStorage` so accidental tab refreshes or phone screen locks never lose a single ball.
+### 2. 🏟️ Clean Stadium Card Scoreboard (Zero Demo Data)
+* Focused, high-contrast stadium scoreboard interface engineered for outdoor visibility.
+* All dummy and pre-seeded mock records removed — fresh matches initialize cleanly at `0 / 0` ready for real action.
+* Top navigation bar and bottom footer headers removed for an unobstructed, focused scorer experience.
 
-* **📲 Instant WhatsApp Scorecard**: One-tap clipboard export of the complete match summary, batting/bowling tables, and over-by-over records.
+### 3. 📋 Comprehensive Both-Innings Scorecard
+* Dedicated **Full Scorecard** drawer featuring one-tap toggle tabs:
+  * **`[ 1st Inn ]`**: Full batting scorecard (runs, balls, 4s, 6s, strike rate, dismissal status) and bowling figures (overs, maidens, runs conceded, wickets, economy).
+  * **`[ 2nd Inn ]`**: 2nd innings scorecard with target chase metrics or upcoming team lineup preview.
+  * **`[ Both Innings ]`**: Stacked simultaneous view of both innings side by side.
+* **Past Matches Archive**: Quick drawer to browse and inspect scorecards of past recorded matches.
 
-## 🎮 Core Features at a Glance
+### 4. ⚡ Official Cricket Rules & Ball-by-Ball Engine
+* **Runs & Boundaries**: `0, 1, 2, 3, 4, 6` with automatic strike rotation on odd runs.
+* **No-Ball & Free Hit**: 1 penalty run + bat runs (`NB+0` to `NB+6`), 0 legal balls charged, and triggers **⚡ FREE HIT** on the subsequent delivery (Run Out only).
+* **Wides & Extras**: Wides (`WD` to `WD+4`), Byes (`B1–B4`), and Leg-Byes (`LB1–LB4`) calculated to official MCC/ICC specifications.
+* **Wicket & Dismissal Logic**: Bowled, Caught, LBW, Run Out (striker/non-striker selection), Stumped, Hit Wicket, Retired Out, and Retired Hurt.
+* **🔥 ICC Super Over Mode**: 1-over tie-breaker engine with a 2-wicket cap and reverse batting order.
+* **Reliable Undo System**: Fully reverses the latest delivery and state without corrupting over histories.
 
-| Module | What It Tracks & Automates | 
-| ----- | ----- | 
-| **🏟️ Match & Chase Engine** | Custom team names, configurable max overs, 1st & 2nd innings transitions, live **CRR**, target calculation, remaining balls, and **RRR**. | 
-| **🔥 Super Over Mode** | Auto-detects tied matches (`runs === target - 1`) or starts manually; enforces **1 Over (6 legal balls)**, **Max 2 Wickets**, and reverse batting order. | 
-| **⚡ No-Ball & Free Hit** | Credits `1` penalty run + bat runs (`NB+1` to `NB+6`), charges total runs to bowler (`0` legal balls), and triggers **⚡ FREE HIT** (Run Out only). | 
-| **🎯 Wides & Byes / LB** | Logs Wides (`WD` to `WD+4`) without advancing balls; logs Byes & Leg-Byes (`B1–B4`, `LB1–LB2`) as legal balls with `0` bat runs and `0` bowler runs. | 
-| **🏏 Full Batting Card** | Archives every dismissed batter (`howOut`, runs, balls, `4s`, `6s`, Strike Rate) plus active `not out*` batters with automatic strike rotation. | 
-| **🎳 Multi-Spell Bowling Card** | Remembers each bowler's cumulative `Overs`, `Runs`, `Wickets`, and `Economy` across multiple spells in the innings. | 
+---
 
-## 📏 Official Cricket Rules Implemented
+## 🛠️ Tech Stack Architecture
 
-| Delivery / Situation | Team Score | Legal Ball Count | Striker Stats | Bowler Figures | Automatic Rule Trigger | 
-| ----- | ----- | ----- | ----- | ----- | ----- | 
-| **Legal Runs (`0–6`)** | `+Runs` | `+1 Ball` | `+Runs`, `+1 Ball`, `4s/6s` | `+1 Ball`, `+Runs` | Rotates strike on `1`, `3`, `5` & end of over | 
-| **No-Ball (`NB + Bat`)** | `+1 + Bat Runs` | `0 Balls` | `+Bat Runs`, `+1 Ball`, `4s/6s` | `0 Balls`, `+1 + Bat Runs` | Activates **⚡ Free Hit** on next ball | 
-| **Free Hit (`FH`)** | `+Runs` | `+1 Ball` | `+Runs`, `+1 Ball`, `4s/6s` | `+1 Ball`, `+Runs` | Blocks Bowled/Caught/LBW/Stumped (**Run Out only**) | 
-| **Wide (`WD + Extra`)** | `+1 + Extra` | `0 Balls` | `0 Runs`, `0 Balls` | `0 Balls`, `+1 + Extra` | Carries over **Free Hit** if active | 
-| **Byes / Leg-Byes (`B/LB`)** | `+Bye Runs` | `+1 Ball` | `0 Runs`, `+1 Ball` | `+1 Ball`, `0 Runs` | Rotates strike on odd byes (`1`, `3`) | 
-| **Super Over (`🔥 SO`)** | `Target = 1st + 1` | `Max 6 Balls (1 Ov)` | `3 Batters (Max 2 Out)` | `Max 1 Over` | 2nd wicket ends innings immediately | 
+```
+SCOREIFY 2.0
+├── client/                     # Frontend Application (React 18 + Vite + Tailwind CSS)
+│   ├── src/
+│   │   ├── pages/
+│   │   │   ├── ScoreboardHome.jsx   # Clean Stadium Scoreboard & Both-Innings Card
+│   │   │   ├── CreateMatchPage.jsx  # Advanced Match Creation Engine
+│   │   │   ├── JoinMatchPage.jsx    # Spectator Zero-Login Access (/join-match)
+│   │   │   ├── LiveScoreboardPage.jsx # Dedicated Spectator Scoreboard
+│   │   │   └── AnalyticsPage.jsx    # Worm Charts & Run Rate Graphs
+│   │   ├── components/
+│   │   │   ├── QRCodeModal.jsx      # Dynamic QR Code Generator
+│   │   │   └── BallBadge.jsx        # Ball delivery visual badges
+│   │   └── services/
+│   │       ├── api.js               # Axios Client Configuration
+│   │       └── socket.js            # Socket.IO Real-time Connection
+│   └── vercel.json             # Vercel SPA Routing Configuration
+├── server/                     # Backend API & Real-time Server (Node.js + Express)
+│   ├── prisma/
+│   │   └── schema.prisma       # Database Schema (Neon PostgreSQL)
+│   ├── src/
+│   │   ├── controllers/        # Matches, Tournaments, Teams, Analytics, Exports
+│   │   ├── utils/              # Cricket Rules Engine, 6-Char ID & Commentary Generators
+│   │   └── socket/             # Socket.IO Match Room Handlers
+│   └── test/                   # Automated Test Suite (16/16 Passed)
+└── Scoreify.html               # Legacy Offline Single-File Reference
+```
 
-## 🚀 Quick Start (Run Locally or Online)
+---
 
-1. **Use Online Immediately**:
+## 🚀 Local Development Setup
 
-   * Open [**https://**](https://www.google.com/search?q=https%3A%2F%2Fvnp-naga-1201.netlify.app)[**vnp-scoreify.netlify.app**](https://vnp-scoreify.netlify.app/) on any phone, tablet, or laptop browser.
+### Prerequisites
+* **Node.js**: v18 or higher
+* **npm**: v9 or higher
 
-2. **Run Offline on Your Device**:
+### 1. Clone the Repository
+```bash
+git clone https://github.com/nagavakkalagadda/Scoreiify.git
+cd Scoreiify
+```
 
-   * Download or clone this repository.
+### 2. Install & Start Frontend
+```bash
+cd client
+npm install
+npm run dev
+```
+Open [http://localhost:5173/](http://localhost:5173/) in your browser.
 
-   * Double-click `index.html` (or `cricket_scoreboard.html`) to open it in Chrome, Safari, Edge, or Firefox—no server or internet required.
+### 3. (Optional) Run Backend & Database Sync
+```bash
+cd ../server
+npm install
+node src/server.js
+```
+The server will start on port `5000` with WebSocket connections on `ws://localhost:5000`.
 
-3. **Score Your Match**:
+---
 
-   * Tap **Settings** to set Team 1, Team 2, and Maximum Overs.
-
-   * Tap any batter or bowler name to rename players on the fly.
-
-   * Tap **WhatsApp Share** anytime to copy the formatted match report and paste it into your team chat group.
-
-## 📂 Repository Structure
-
-* `index.html` — Primary deployment entry file containing the complete HTML, CSS, and JavaScript application.
-
-* `cricket_scoreboard.html` — Standalone copy of the application for local offline use.
-
-* `README.md` — Project documentation, rule matrix, and live deployment link.
+## 📜 License
+Developed for cricket tournaments, clubs, and sports organizers. Open source under the MIT License.

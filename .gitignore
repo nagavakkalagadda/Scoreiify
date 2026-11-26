@@ -5,4 +5,7 @@ server/.env
 .netlify/
 dist/
 client/dist/
+.vite/
+client/.vite/
 *.log
+
