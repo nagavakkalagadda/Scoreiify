@@ -1,5 +1,4 @@
-# SCOREIFY
-# 🏏 GULLY Cricket Scoreboard — Pro Match & Super Over Edition
+# 🏏 Local Cricket Scoreboard — Pro Match & Super Over Edition
 
 > **⚡ Zero-Install Digital Cricket Scorer for Local Tournaments, Club Matches & Ground Organizers**
 >

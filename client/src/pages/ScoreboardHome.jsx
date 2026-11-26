@@ -1,0 +1,1242 @@
+import React, { useState, useEffect } from 'react';
+import { useSearchParams, Link } from 'react-router-dom';
+import api from '../services/api';
+import { socket, joinMatchRoom, leaveMatchRoom } from '../services/socket';
+import BallBadge from '../components/BallBadge';
+import QRCodeModal from '../components/QRCodeModal';
+import {
+  RotateCcw,
+  Share2,
+  Settings,
+  Flame,
+  Zap,
+  Award,
+  QrCode,
+  FileDown,
+  RefreshCw,
+  Eye,
+  Check,
+  Radio,
+  Plus,
+  History,
+  X
+} from 'lucide-react';
+
+export default function ScoreboardHome() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const codeParam = searchParams.get('m');
+
+  // Match State
+  const [matchCode, setMatchCode] = useState(codeParam || '');
+  const [matchId, setMatchId] = useState(null);
+  const [team1, setTeam1] = useState('Team 1');
+  const [team2, setTeam2] = useState('Team 2');
+  const [maxOvers, setMaxOvers] = useState(20);
+  const [currentInnings, setCurrentInnings] = useState(1);
+  const [target, setTarget] = useState(null);
+  const [runs, setRuns] = useState(0);
+  const [wickets, setWickets] = useState(0);
+  const [legalBalls, setLegalBalls] = useState(0);
+  const [extrasTotal, setExtrasTotal] = useState(0);
+  const [isFreeHit, setIsFreeHit] = useState(false);
+  const [isSuperOver, setIsSuperOver] = useState(false);
+  const [superOverNumber, setSuperOverNumber] = useState(0);
+
+  // Active Players (Current Innings)
+  const [bat1, setBat1] = useState({ name: 'Striker', runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
+  const [bat2, setBat2] = useState({ name: 'Non-Striker', runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
+  const [isBat1Striker, setIsBat1Striker] = useState(true);
+  const [bowler, setBowler] = useState({ name: 'Bowler', legalBalls: 0, runsConceded: 0, wickets: 0 });
+
+  // Over Deliveries and Completed Overs
+  const [currentOverDeliveries, setCurrentOverDeliveries] = useState([]);
+  const [completedOvers, setCompletedOvers] = useState([]);
+  const [dismissedBatsmen, setDismissedBatsmen] = useState([]);
+  const [bowlersMap, setBowlersMap] = useState({});
+
+  // Innings 1 Archived Full Scorecard
+  const [innings1Data, setInnings1Data] = useState(null);
+  // Innings 2 Archived Full Scorecard (when completed)
+  const [innings2Data, setInnings2Data] = useState(null);
+
+  // Scorecard View Selection: 'CURRENT', 'INN1', 'INN2', 'BOTH'
+  const [scorecardView, setScorecardView] = useState('CURRENT');
+
+  // UI Drawers & Modals
+  const [activeDrawer, setActiveDrawer] = useState(null); // 'SETTINGS', 'NO_BALL', 'WIDE', 'BYES', 'WICKET', 'SUPER_OVER', 'RENAME', 'PAST_MATCHES'
+  const [renameTarget, setRenameTarget] = useState('');
+  const [renameValue, setRenameValue] = useState('');
+  const [isQRModalOpen, setIsQRModalOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+  const [pastMatchesList, setPastMatchesList] = useState([]);
+  const [searchCodeInput, setSearchCodeInput] = useState('');
+
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(''), 2500);
+  };
+
+  // Sync active bowler to bowlersMap
+  const syncBowlerToMap = (b = bowler) => {
+    setBowlersMap(prev => ({
+      ...prev,
+      [b.name]: { ...b }
+    }));
+  };
+
+  // Switch bowler
+  const switchBowler = (newName) => {
+    if (!newName || !newName.trim()) return;
+    const name = newName.trim();
+    syncBowlerToMap();
+    if (bowlersMap[name]) {
+      setBowler({ ...bowlersMap[name] });
+    } else {
+      const newB = { name, legalBalls: 0, runsConceded: 0, wickets: 0 };
+      setBowler(newB);
+      setBowlersMap(prev => ({ ...prev, [name]: newB }));
+    }
+  };
+
+  // Load match from database or localStorage
+  useEffect(() => {
+    async function initMatch() {
+      if (codeParam) {
+        try {
+          const res = await api.get(`/matches/${codeParam.toUpperCase()}`);
+          if (res.data?.match) {
+            loadMatchIntoState(res.data.match, res.data.stats);
+            joinMatchRoom(codeParam);
+            return;
+          }
+        } catch (e) {
+          console.warn('Could not load param match:', e);
+        }
+      }
+
+      const saved = localStorage.getItem('SCOREIFY_2_ACTIVE_MATCH');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed.matchCode) {
+            setMatchCode(parsed.matchCode);
+            loadLocalState(parsed);
+            joinMatchRoom(parsed.matchCode);
+            return;
+          }
+        } catch (e) {}
+      }
+
+      createNewCleanMatch();
+    }
+
+    initMatch();
+
+    return () => {
+      if (matchCode) leaveMatchRoom(matchCode);
+    };
+  }, []);
+
+  const createNewCleanMatch = async (t1 = 'Team 1', t2 = 'Team 2', overs = 20) => {
+    try {
+      const res = await api.post('/matches', {
+        title: `${t1} vs ${t2}`,
+        teamAName: t1,
+        teamBName: t2,
+        format: overs <= 10 ? 'T10' : overs <= 20 ? 'T20' : 'ODI',
+        totalOvers: overs,
+        venue: 'Club Ground',
+        strikerName: 'Striker',
+        nonStrikerName: 'Non-Striker',
+        bowlerName: 'Bowler'
+      });
+
+      const m = res.data.match;
+      setMatchCode(m.matchCode);
+      setMatchId(m.id);
+      setTeam1(t1);
+      setTeam2(t2);
+      setMaxOvers(overs);
+      setRuns(0);
+      setWickets(0);
+      setLegalBalls(0);
+      setExtrasTotal(0);
+      setCurrentInnings(1);
+      setTarget(null);
+      setIsFreeHit(false);
+      setIsSuperOver(false);
+      setSuperOverNumber(0);
+      setBat1({ name: 'Striker', runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
+      setBat2({ name: 'Non-Striker', runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
+      setIsBat1Striker(true);
+      const initBowler = { name: 'Bowler', legalBalls: 0, runsConceded: 0, wickets: 0 };
+      setBowler(initBowler);
+      setBowlersMap({ Bowler: initBowler });
+      setCurrentOverDeliveries([]);
+      setCompletedOvers([]);
+      setDismissedBatsmen([]);
+      setInnings1Data(null);
+      setInnings2Data(null);
+      setScorecardView('CURRENT');
+      setSearchParams({ m: m.matchCode });
+
+      joinMatchRoom(m.matchCode);
+      saveStateLocally(m.matchCode);
+      showToast(`New Match Initialized: ${m.matchCode}`);
+    } catch (err) {
+      console.error('Failed to create match:', err);
+    }
+  };
+
+  const loadMatchIntoState = (m, stats) => {
+    setMatchCode(m.matchCode);
+    setMatchId(m.id);
+    setTeam1(m.teamAName);
+    setTeam2(m.teamBName);
+    setMaxOvers(m.totalOvers);
+    setCurrentInnings(m.currentInnings);
+    setTarget(m.target);
+    setRuns(m.currentRuns);
+    setWickets(m.currentWickets);
+    setLegalBalls(m.currentLegalBalls);
+    setExtrasTotal(m.currentExtras);
+    setIsFreeHit(m.isFreeHit);
+    setIsSuperOver(m.isSuperOver);
+    setSuperOverNumber(m.superOverNumber);
+    if (m.activeStriker) setBat1(prev => ({ ...prev, name: m.activeStriker }));
+    if (m.activeNonStriker) setBat2(prev => ({ ...prev, name: m.activeNonStriker }));
+    if (m.activeBowler) setBowler(prev => ({ ...prev, name: m.activeBowler }));
+
+    // Reconstruct 1st innings if in 2nd innings
+    if (m.currentInnings === 2 && m.inningsRecords?.length > 0) {
+      const inn1Record = m.inningsRecords.find(i => i.inningsNumber === 1);
+      if (inn1Record) {
+        const inn1Batters = m.battingRecords?.filter(b => b.inningsNumber === 1) || [];
+        const inn1Bowlers = m.bowlingRecords?.filter(b => b.inningsNumber === 1) || [];
+        setInnings1Data({
+          teamName: inn1Record.battingTeamName || m.teamAName,
+          runs: inn1Record.totalRuns,
+          wickets: inn1Record.totalWickets,
+          legalBalls: inn1Record.legalBalls,
+          extrasTotal: inn1Record.extrasTotal,
+          battingCard: inn1Batters,
+          bowlingCard: inn1Bowlers
+        });
+      }
+    }
+  };
+
+  const loadLocalState = (s) => {
+    setTeam1(s.team1 || 'Team 1');
+    setTeam2(s.team2 || 'Team 2');
+    setMaxOvers(s.maxOvers || 20);
+    setCurrentInnings(s.currentInnings || 1);
+    setTarget(s.target || null);
+    setRuns(s.runs || 0);
+    setWickets(s.wickets || 0);
+    setLegalBalls(s.legalBalls || 0);
+    setExtrasTotal(s.extrasTotal || 0);
+    setIsFreeHit(s.isFreeHit || false);
+    setIsSuperOver(s.isSuperOver || false);
+    setSuperOverNumber(s.superOverNumber || 0);
+    setBat1(s.bat1 || { name: 'Striker', runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
+    setBat2(s.bat2 || { name: 'Non-Striker', runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
+    setIsBat1Striker(s.isBat1Striker !== undefined ? s.isBat1Striker : true);
+    setBowler(s.bowler || { name: 'Bowler', legalBalls: 0, runsConceded: 0, wickets: 0 });
+    setBowlersMap(s.bowlersMap || {});
+    setCurrentOverDeliveries(s.currentOverDeliveries || []);
+    setCompletedOvers(s.completedOvers || []);
+    setDismissedBatsmen(s.dismissedBatsmen || []);
+    setInnings1Data(s.innings1Data || null);
+    setInnings2Data(s.innings2Data || null);
+  };
+
+  const saveStateLocally = (code = matchCode) => {
+    const state = {
+      matchCode: code,
+      team1, team2, maxOvers, currentInnings, target, runs, wickets, legalBalls, extrasTotal,
+      isFreeHit, isSuperOver, superOverNumber, bat1, bat2, isBat1Striker, bowler, bowlersMap,
+      currentOverDeliveries, completedOvers, dismissedBatsmen, innings1Data, innings2Data
+    };
+    try {
+      localStorage.setItem('SCOREIFY_2_ACTIVE_MATCH', JSON.stringify(state));
+    } catch (e) {}
+  };
+
+  useEffect(() => {
+    if (matchCode) saveStateLocally();
+  }, [runs, wickets, legalBalls, extrasTotal, isFreeHit, bat1, bat2, bowler, bowlersMap, currentOverDeliveries, completedOvers, innings1Data, innings2Data]);
+
+  // Max wickets
+  const maxWicketsAllowed = isSuperOver ? 2 : 10;
+  const currentBattingTeam = currentInnings === 1 ? team1 : team2;
+  const currentBowlingTeam = currentInnings === 1 ? team2 : team1;
+
+  // Run rates
+  const oversBowled = Math.floor(legalBalls / 6) + (legalBalls % 6) / 6;
+  const crr = oversBowled > 0 ? (runs / oversBowled).toFixed(2) : '0.00';
+  const totalBallsInMatch = (isSuperOver ? 1 : maxOvers) * 6;
+  const ballsRemaining = Math.max(0, totalBallsInMatch - legalBalls);
+  let rrr = '-';
+  if (currentInnings === 2 && target !== null) {
+    const needed = Math.max(0, target - runs);
+    rrr = ballsRemaining > 0 ? ((needed / ballsRemaining) * 6).toFixed(2) : '0.00';
+  }
+
+  // Current Over Sum
+  const currentOverSum = currentOverDeliveries.reduce((sum, d) => sum + (d.runsAdded || 0), 0);
+
+  // Record delivery
+  const recordDelivery = async ({
+    runsBat = 0,
+    extraType = 'NONE',
+    runsExtras = 0,
+    isWicket = false,
+    wicketType = null,
+    badgeLabel = null
+  }) => {
+    setActiveDrawer(null);
+    const isLegal = extraType !== 'WIDE' && extraType !== 'NO_BALL';
+    const totalRunsAdded = runsBat + runsExtras;
+
+    // Free hit
+    const hadFreeHit = isFreeHit;
+    let nextFreeHit = false;
+    if (extraType === 'NO_BALL') {
+      nextFreeHit = true;
+    } else if (hadFreeHit && !isLegal) {
+      nextFreeHit = true;
+    }
+
+    // Badge
+    let badge = badgeLabel || `${runsBat}`;
+    if (isWicket) badge = 'W';
+    else if (extraType === 'WIDE') badge = runsExtras > 1 ? `WD+${runsExtras - 1}` : 'WD';
+    else if (extraType === 'NO_BALL') badge = runsBat > 0 ? `NB+${runsBat}` : 'NB';
+    else if (extraType === 'BYE') badge = `B${runsExtras}`;
+    else if (extraType === 'LEG_BYE') badge = `LB${runsExtras}`;
+    else if (hadFreeHit) badge = `FH(${runsBat})`;
+
+    const newRuns = runs + totalRunsAdded;
+    const newLegalBalls = legalBalls + (isLegal ? 1 : 0);
+    const newWickets = wickets + (isWicket ? 1 : 0);
+    const newExtras = extrasTotal + runsExtras;
+
+    setRuns(newRuns);
+    setWickets(newWickets);
+    setLegalBalls(newLegalBalls);
+    setExtrasTotal(newExtras);
+    setIsFreeHit(nextFreeHit);
+
+    // Striker stats
+    if (isBat1Striker) {
+      setBat1(prev => ({
+        ...prev,
+        runs: prev.runs + runsBat,
+        balls: prev.balls + (isLegal ? 1 : 0),
+        fours: prev.fours + (runsBat === 4 ? 1 : 0),
+        sixes: prev.sixes + (runsBat === 6 ? 1 : 0)
+      }));
+    } else {
+      setBat2(prev => ({
+        ...prev,
+        runs: prev.runs + runsBat,
+        balls: prev.balls + (isLegal ? 1 : 0),
+        fours: prev.fours + (runsBat === 4 ? 1 : 0),
+        sixes: prev.sixes + (runsBat === 6 ? 1 : 0)
+      }));
+    }
+
+    // Bowler stats
+    const bowlerCharged = (extraType === 'BYE' || extraType === 'LEG_BYE') ? runsBat : totalRunsAdded;
+    const updatedBowler = {
+      ...bowler,
+      legalBalls: bowler.legalBalls + (isLegal ? 1 : 0),
+      runsConceded: bowler.runsConceded + bowlerCharged,
+      wickets: bowler.wickets + (isWicket && wicketType !== 'RUN_OUT' ? 1 : 0)
+    };
+    setBowler(updatedBowler);
+    setBowlersMap(prev => ({ ...prev, [bowler.name]: updatedBowler }));
+
+    // Over deliveries
+    const deliveryObj = { label: badge, runsAdded: totalRunsAdded, isFreeHit: hadFreeHit };
+    const updatedOver = [...currentOverDeliveries, deliveryObj];
+
+    // Strike rotation
+    let rotate = false;
+    if (extraType === 'BYE' || extraType === 'LEG_BYE') {
+      if (runsExtras % 2 === 1) rotate = !rotate;
+    } else {
+      if (runsBat % 2 === 1) rotate = !rotate;
+    }
+
+    // Over completion
+    if (isLegal && newLegalBalls % 6 === 0) {
+      rotate = !rotate; // End of over rotates strike
+      setCompletedOvers(prev => [
+        ...prev,
+        {
+          overNum: Math.floor(newLegalBalls / 6),
+          bowlerName: bowler.name,
+          deliveries: updatedOver,
+          overSum: updatedOver.reduce((s, d) => s + (d.runsAdded || 0), 0),
+          teamScoreAtEnd: `${newRuns}/${newWickets}`
+        }
+      ]);
+      setCurrentOverDeliveries([]);
+      showToast(`Over ${Math.floor(newLegalBalls / 6)} Completed!`);
+    } else {
+      setCurrentOverDeliveries(updatedOver);
+    }
+
+    if (rotate) setIsBat1Striker(prev => !prev);
+
+    // Save to DB
+    if (matchCode) {
+      try {
+        await api.post(`/matches/${matchCode}/balls`, {
+          runsBat,
+          extraType,
+          runsExtras,
+          isWicket,
+          wicketType,
+          strikerName: isBat1Striker ? bat1.name : bat2.name,
+          nonStrikerName: isBat1Striker ? bat2.name : bat1.name,
+          bowlerName: bowler.name
+        });
+      } catch (e) {}
+    }
+  };
+
+  // Undo
+  const handleUndo = async () => {
+    if (currentOverDeliveries.length === 0 && completedOvers.length === 0) {
+      showToast('No deliveries to undo');
+      return;
+    }
+
+    if (currentOverDeliveries.length > 0) {
+      const last = currentOverDeliveries[currentOverDeliveries.length - 1];
+      setCurrentOverDeliveries(prev => prev.slice(0, -1));
+      setRuns(prev => Math.max(0, prev - (last.runsAdded || 0)));
+      if (last.label === 'W') setWickets(prev => Math.max(0, prev - 1));
+      if (!last.label.startsWith('WD') && !last.label.startsWith('NB')) {
+        setLegalBalls(prev => Math.max(0, prev - 1));
+      }
+      showToast('Last delivery undone');
+    }
+
+    if (matchCode) {
+      try {
+        await api.post(`/matches/${matchCode}/undo`);
+      } catch (e) {}
+    }
+  };
+
+  // Switch Innings: saves 1st innings full scorecard snapshot
+  const handleSwitchInnings = () => {
+    if (currentInnings === 1) {
+      const calculatedTarget = runs + 1;
+      
+      // Archive complete 1st innings scorecard
+      const fullBatting1 = [
+        ...dismissedBatsmen,
+        { ...bat1, howOut: 'not out' },
+        { ...bat2, howOut: 'not out' }
+      ];
+      const fullBowling1 = Object.values({ ...bowlersMap, [bowler.name]: bowler });
+
+      setInnings1Data({
+        teamName: team1,
+        runs,
+        wickets,
+        legalBalls,
+        extrasTotal,
+        battingCard: fullBatting1,
+        bowlingCard: fullBowling1
+      });
+
+      setTarget(calculatedTarget);
+      setCurrentInnings(2);
+      setRuns(0);
+      setWickets(0);
+      setLegalBalls(0);
+      setExtrasTotal(0);
+      setIsFreeHit(false);
+      setCurrentOverDeliveries([]);
+      setCompletedOvers([]);
+      setDismissedBatsmen([]);
+      setBat1({ name: `${team2} Striker`, runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
+      setBat2({ name: `${team2} Non-Striker`, runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
+      setIsBat1Striker(true);
+      const newBowler = { name: `${team1} Bowler`, legalBalls: 0, runsConceded: 0, wickets: 0 };
+      setBowler(newBowler);
+      setBowlersMap({ [newBowler.name]: newBowler });
+
+      showToast(`2nd Innings Started! Target: ${calculatedTarget}`);
+    } else {
+      // Archive complete 2nd innings scorecard
+      const fullBatting2 = [
+        ...dismissedBatsmen,
+        { ...bat1, howOut: 'not out' },
+        { ...bat2, howOut: 'not out' }
+      ];
+      const fullBowling2 = Object.values({ ...bowlersMap, [bowler.name]: bowler });
+
+      setInnings2Data({
+        teamName: team2,
+        runs,
+        wickets,
+        legalBalls,
+        extrasTotal,
+        battingCard: fullBatting2,
+        bowlingCard: fullBowling2
+      });
+
+      setScorecardView('BOTH');
+      showToast('Match Completed! Full 2-innings scorecard displayed.');
+    }
+    setActiveDrawer(null);
+  };
+
+  // Start Super Over
+  const handleStartSuperOver = () => {
+    setIsSuperOver(true);
+    setSuperOverNumber(prev => prev + 1);
+    setCurrentInnings(1);
+    setTarget(null);
+    setRuns(0);
+    setWickets(0);
+    setLegalBalls(0);
+    setExtrasTotal(0);
+    setIsFreeHit(false);
+    setCurrentOverDeliveries([]);
+    setCompletedOvers([]);
+    setDismissedBatsmen([]);
+    setBat1({ name: 'SO Batter 1', runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
+    setBat2({ name: 'SO Batter 2', runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
+    setActiveDrawer(null);
+    showToast('Super Over Mode Activated!');
+  };
+
+  // Load Past Matches list
+  const handleOpenPastMatches = async () => {
+    setActiveDrawer('PAST_MATCHES');
+    try {
+      const res = await api.get('/matches');
+      setPastMatchesList(res.data.matches || []);
+    } catch (e) {}
+  };
+
+  // Load specific match
+  const handleLoadSelectedMatch = async (code) => {
+    try {
+      const res = await api.get(`/matches/${code.toUpperCase()}`);
+      if (res.data?.match) {
+        loadMatchIntoState(res.data.match, res.data.stats);
+        setSearchParams({ m: code.toUpperCase() });
+        setActiveDrawer(null);
+        setScorecardView('BOTH');
+        showToast(`Loaded Match: ${code.toUpperCase()}`);
+      }
+    } catch (err) {
+      showToast('Could not load match code');
+    }
+  };
+
+  // WhatsApp Share
+  const handleWhatsAppShare = () => {
+    let text = `🏏 *SCOREIFY 2.0 OFFICIAL MATCH SCORECARD*\n` +
+      `*Match ID:* ${matchCode}\n` +
+      `*${team1} vs ${team2}* (${maxOvers} Overs)\n\n`;
+
+    if (innings1Data) {
+      text += `🔹 *1st Innings (${innings1Data.teamName})*: ${innings1Data.runs}/${innings1Data.wickets} (${Math.floor(innings1Data.legalBalls / 6)}.${innings1Data.legalBalls % 6} ov)\n`;
+    }
+
+    text += `🔹 *${currentInnings === 2 ? '2nd Innings' : 'Current Score'} (${currentBattingTeam})*: ${runs}/${wickets} (${Math.floor(legalBalls / 6)}.${legalBalls % 6} ov)\n` +
+      `*CRR:* ${crr} ${target ? `| *Target:* ${target} | *RRR:* ${rrr}` : ''}\n\n` +
+      `*Live Match Link:* ${window.location.origin}/live/${matchCode}\n` +
+      `_Powered by SCOREIFY 2.0_`;
+
+    navigator.clipboard.writeText(text);
+    showToast('Full Match Scorecard copied to clipboard!');
+  };
+
+  // Current active innings batting list
+  const currentInningsBatters = [
+    { ...bat1, isStriker: isBat1Striker, isLive: true },
+    { ...bat2, isStriker: !isBat1Striker, isLive: true },
+    ...dismissedBatsmen
+  ];
+
+  // Current active innings bowlers list
+  const currentInningsBowlers = Object.values({ ...bowlersMap, [bowler.name]: bowler });
+
+  return (
+    <div className="min-h-screen py-4 px-3 flex justify-center items-start bg-[#0b1120] text-[#f8fafc]">
+      {/* Toast */}
+      {toastMessage && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-[#00D68F] text-black font-extrabold text-xs py-2 px-4 rounded-full shadow-2xl transition-all">
+          {toastMessage}
+        </div>
+      )}
+
+      {/* Main Scoreboard Card */}
+      <div className="w-full max-w-[540px] bg-[#1e293b] border-2 border-[#334155] rounded-2xl p-4 sm:p-5 shadow-2xl text-center relative">
+        
+        {/* Top Header: Match ID, QR, Load Past Match */}
+        <div className="flex items-center justify-between gap-2 mb-3 bg-[#090d16] p-2.5 rounded-xl border border-[#1e293b]">
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-black uppercase text-[#00D68F] bg-[#00D68F]/15 px-2 py-0.5 rounded border border-[#00D68F]/30">
+              ID: {matchCode || 'MATCH'}
+            </span>
+            <div className="flex items-center gap-1 text-[11px] font-bold text-gray-300">
+              <span className="w-2 h-2 rounded-full bg-[#00D68F] animate-pulse" />
+              <span>LIVE</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={handleOpenPastMatches}
+              className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white text-xs font-bold transition-colors flex items-center gap-1"
+              title="View Past Match Scorecards"
+            >
+              <History size={13} />
+              <span>Past Matches</span>
+            </button>
+            <button
+              onClick={() => setIsQRModalOpen(true)}
+              className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white transition-colors"
+              title="Share Match QR Code"
+            >
+              <QrCode size={15} />
+            </button>
+            <Link
+              to={`/live/${matchCode}`}
+              target="_blank"
+              className="p-1.5 rounded-lg bg-[#00D68F]/20 text-[#00D68F] hover:bg-[#00D68F]/30 transition-colors"
+              title="Open Public Spectator View"
+            >
+              <Eye size={15} />
+            </Link>
+          </div>
+        </div>
+
+        {/* Super Over Banner */}
+        {isSuperOver && (
+          <div className="bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 text-white font-black text-xs uppercase py-2 px-3 rounded-xl mb-2.5 shadow-lg flex items-center justify-center gap-1.5 animate-pulse">
+            <Flame size={14} />
+            <span>SUPER OVER #{superOverNumber} • MAX 1 OVER & 2 WICKETS</span>
+          </div>
+        )}
+
+        {/* Free Hit Banner */}
+        {isFreeHit && (
+          <div className="bg-gradient-to-r from-red-600 via-amber-500 to-red-600 text-white font-black text-xs uppercase py-2 px-3 rounded-xl mb-2.5 shadow-lg flex items-center justify-center gap-1.5 animate-bounce">
+            <Zap size={14} />
+            <span>⚡ FREE HIT ACTIVE ON THIS BALL ⚡</span>
+          </div>
+        )}
+
+        {/* Match Header */}
+        <div className="bg-[#090d16] rounded-xl p-3 mb-2.5 border border-[#1e293b]">
+          <div className="text-sm font-bold text-white flex items-center justify-center gap-2 flex-wrap mb-1">
+            <span className="cursor-pointer underline decoration-dotted" onClick={() => { setRenameTarget('team1'); setRenameValue(team1); setActiveDrawer('RENAME'); }}>
+              {currentBattingTeam}
+            </span>
+            <span className="text-[10px] uppercase font-black bg-blue-600 text-white px-2 py-0.5 rounded-full">
+              Batting
+            </span>
+            <span className="text-gray-500 text-xs">vs</span>
+            <span className="text-gray-400 cursor-pointer underline decoration-dotted" onClick={() => { setRenameTarget('team2'); setRenameValue(team2); setActiveDrawer('RENAME'); }}>
+              {currentBowlingTeam}
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-xs text-gray-400 font-semibold">
+            <span>{isSuperOver ? `Super Over #${superOverNumber}` : `${currentInnings === 1 ? '1st' : '2nd'} Innings`}</span>
+            <span>Max: {isSuperOver ? '1' : maxOvers} Overs</span>
+          </div>
+        </div>
+
+        {/* Main Scoreboard Display */}
+        <div className="bg-[#090d16] rounded-xl p-3.5 mb-2.5 border border-[#1e293b]">
+          <div className="text-5xl font-black text-[#38bdf8] font-mono leading-none mb-1">
+            {runs} / {wickets}
+          </div>
+          <div className="text-sm font-bold text-gray-300 mb-1.5">
+            Overs: <span className="font-mono text-white">{Math.floor(legalBalls / 6)}.{legalBalls % 6}</span> / {isSuperOver ? 1 : maxOvers}
+          </div>
+          <div className="flex justify-center gap-4 text-xs font-semibold text-gray-400">
+            <span>CRR: <b className="text-[#38bdf8] font-mono">{crr}</b></span>
+            {currentInnings === 2 && target && (
+              <span>RRR: <b className="text-amber-400 font-mono">{rrr}</b></span>
+            )}
+            <span>Extras: <b className="text-[#38bdf8] font-mono">{extrasTotal}</b></span>
+          </div>
+        </div>
+
+        {/* 2nd Innings Target Banner */}
+        {currentInnings === 2 && target && (
+          <div className="bg-[#1e3a5f] border border-blue-500 rounded-xl p-2.5 mb-2.5 text-center">
+            <div className="text-xs font-bold text-blue-200">Target: {target}</div>
+            <div className="text-xs font-semibold text-white">
+              {runs >= target ? (
+                `🏆 ${currentBattingTeam} won by ${maxWicketsAllowed - wickets} wickets!`
+              ) : (
+                `Need ${Math.max(0, target - runs)} runs in ${Math.max(0, totalBallsInMatch - legalBalls)} balls`
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Active Batsmen & Bowler Tracker */}
+        <div className="bg-[#090d16] border border-[#1e293b] rounded-xl p-2.5 mb-2.5 text-left text-xs space-y-1.5">
+          {/* Batter 1 */}
+          <div className="flex justify-between items-center py-1 border-b border-[#1e293b]">
+            <div className="flex items-center gap-1">
+              <span className={`font-black text-[#38bdf8] ${isBat1Striker ? 'visible' : 'invisible'}`}>*</span>
+              <span
+                onClick={() => { setRenameTarget('bat1'); setRenameValue(bat1.name); setActiveDrawer('RENAME'); }}
+                className="font-bold text-white cursor-pointer underline decoration-dotted"
+              >
+                {bat1.name}
+              </span>
+            </div>
+            <div className="font-mono text-gray-400">
+              <b className="text-[#38bdf8]">{bat1.runs}</b> ({bat1.balls}) | 4s:{bat1.fours} 6s:{bat1.sixes} | SR:{bat1.balls > 0 ? ((bat1.runs / bat1.balls) * 100).toFixed(1) : '0.0'}
+            </div>
+          </div>
+
+          {/* Batter 2 */}
+          <div className="flex justify-between items-center py-1 border-b border-[#1e293b]">
+            <div className="flex items-center gap-1">
+              <span className={`font-black text-[#38bdf8] ${!isBat1Striker ? 'visible' : 'invisible'}`}>*</span>
+              <span
+                onClick={() => { setRenameTarget('bat2'); setRenameValue(bat2.name); setActiveDrawer('RENAME'); }}
+                className="font-bold text-white cursor-pointer underline decoration-dotted"
+              >
+                {bat2.name}
+              </span>
+            </div>
+            <div className="font-mono text-gray-400">
+              <b className="text-[#38bdf8]">{bat2.runs}</b> ({bat2.balls}) | 4s:{bat2.fours} 6s:{bat2.sixes} | SR:{bat2.balls > 0 ? ((bat2.runs / bat2.balls) * 100).toFixed(1) : '0.0'}
+            </div>
+          </div>
+
+          {/* Bowler */}
+          <div className="flex justify-between items-center bg-[#0f172a] rounded-lg p-2 mt-1">
+            <div>
+              <span className="text-[10px] font-black uppercase text-[#38bdf8] mr-1">BOWL:</span>
+              <span
+                onClick={() => { setRenameTarget('bowler'); setRenameValue(bowler.name); setActiveDrawer('RENAME'); }}
+                className="font-bold text-white cursor-pointer underline decoration-dotted"
+              >
+                {bowler.name}
+              </span>
+            </div>
+            <div className="font-mono text-gray-400">
+              {Math.floor(bowler.legalBalls / 6)}.{bowler.legalBalls % 6} ov | {bowler.runsConceded} r | <b className="text-[#38bdf8]">{bowler.wickets}</b> w
+            </div>
+          </div>
+        </div>
+
+        {/* Current Over Live Ribbon with Over Sum */}
+        <div className="bg-[#090d16] rounded-xl p-2.5 mb-2.5 border border-[#1e293b]">
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-[10px] font-black uppercase text-gray-400">
+              Current Over (Over {Math.floor(legalBalls / 6) + 1})
+            </span>
+            <span className="bg-[#1e293b] text-[#38bdf8] font-black text-xs px-2 py-0.5 rounded-full border border-[#334155]">
+              Over Sum: {currentOverSum} Runs
+            </span>
+          </div>
+          <div className="flex gap-1.5 flex-wrap items-center min-h-[28px]">
+            {currentOverDeliveries.length === 0 ? (
+              <span className="text-xs text-gray-500 italic">Waiting for delivery...</span>
+            ) : (
+              currentOverDeliveries.map((del, idx) => (
+                <BallBadge key={idx} badge={del.label} isFreeHit={del.isFreeHit} size="sm" />
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Drawers: Past Matches */}
+        {activeDrawer === 'PAST_MATCHES' && (
+          <div className="bg-[#0f172a] border-2 border-[#38bdf8] rounded-xl p-3 mb-2.5 text-left space-y-3">
+            <div className="flex justify-between items-center">
+              <span className="text-xs font-black uppercase text-[#38bdf8]">
+                Match History & Load Past Scorecards
+              </span>
+              <button onClick={() => setActiveDrawer(null)} className="text-gray-400 hover:text-white">✕</button>
+            </div>
+
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={searchCodeInput}
+                onChange={(e) => setSearchCodeInput(e.target.value.toUpperCase().slice(0, 6))}
+                placeholder="ENTER 6-CHAR MATCH ID"
+                maxLength={6}
+                className="flex-1 px-3 py-1.5 bg-[#1e293b] border border-gray-600 rounded-lg text-xs font-mono font-bold text-white uppercase"
+              />
+              <button
+                onClick={() => { if (searchCodeInput) handleLoadSelectedMatch(searchCodeInput); }}
+                className="px-3 py-1.5 bg-[#00D68F] text-black font-black text-xs rounded-lg"
+              >
+                Load
+              </button>
+            </div>
+
+            <div className="max-h-40 overflow-y-auto space-y-1.5 pt-1">
+              {pastMatchesList.length === 0 ? (
+                <p className="text-xs text-gray-500 text-center py-2">No previously saved matches found.</p>
+              ) : (
+                pastMatchesList.map(pm => (
+                  <button
+                    key={pm.id}
+                    onClick={() => handleLoadSelectedMatch(pm.matchCode)}
+                    className="w-full text-left p-2 rounded-lg bg-[#1e293b] hover:bg-[#334155] border border-gray-700 flex justify-between items-center text-xs"
+                  >
+                    <div>
+                      <span className="font-bold text-white block">{pm.teamAName} vs {pm.teamBName}</span>
+                      <span className="text-[10px] text-gray-400">{pm.resultSummary || `${pm.format} • ${pm.status}`}</span>
+                    </div>
+                    <span className="font-mono font-black text-[#38bdf8]">{pm.matchCode}</span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Drawers: No Ball */}
+        {activeDrawer === 'NO_BALL' && (
+          <div className="bg-[#0f172a] border-2 border-red-500 rounded-xl p-3 mb-2.5 text-left">
+            <div className="flex justify-between items-center text-xs font-black uppercase text-red-400 mb-2">
+              <span>No-Ball (1 Run + Bat Runs) → Free Hit</span>
+              <button onClick={() => setActiveDrawer(null)} className="text-gray-400 hover:text-white">✕</button>
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {[0, 1, 2, 3, 4, 5, 6].map((r) => (
+                <button
+                  key={r}
+                  onClick={() => recordDelivery({ runsBat: r, extraType: 'NO_BALL', runsExtras: 1 })}
+                  className="py-2.5 rounded-lg bg-red-600/20 hover:bg-red-600/30 text-red-300 font-bold text-xs border border-red-500/40"
+                >
+                  {r === 0 ? 'NB' : `NB+${r}`} ({r + 1})
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Drawers: Wide */}
+        {activeDrawer === 'WIDE' && (
+          <div className="bg-[#0f172a] border-2 border-amber-500 rounded-xl p-3 mb-2.5 text-left">
+            <div className="flex justify-between items-center text-xs font-black uppercase text-amber-400 mb-2">
+              <span>Wide Ball (WD)</span>
+              <button onClick={() => setActiveDrawer(null)} className="text-gray-400 hover:text-white">✕</button>
+            </div>
+            <div className="grid grid-cols-5 gap-1.5">
+              {[1, 2, 3, 4, 5].map((w) => (
+                <button
+                  key={w}
+                  onClick={() => recordDelivery({ runsBat: 0, extraType: 'WIDE', runsExtras: w })}
+                  className="py-2.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 font-bold text-xs border border-amber-500/40"
+                >
+                  {w === 1 ? 'WD' : `WD+${w - 1}`} ({w})
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Drawers: Byes */}
+        {activeDrawer === 'BYES' && (
+          <div className="bg-[#0f172a] border-2 border-purple-500 rounded-xl p-3 mb-2.5 text-left">
+            <div className="flex justify-between items-center text-xs font-black uppercase text-purple-400 mb-2">
+              <span>Byes & Leg Byes</span>
+              <button onClick={() => setActiveDrawer(null)} className="text-gray-400 hover:text-white">✕</button>
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {[1, 2, 3, 4].map((b) => (
+                <button
+                  key={`b-${b}`}
+                  onClick={() => recordDelivery({ runsBat: 0, extraType: 'BYE', runsExtras: b })}
+                  className="py-2 rounded-lg bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 font-bold text-xs border border-purple-500/40"
+                >
+                  Bye {b}
+                </button>
+              ))}
+              {[1, 2, 3, 4].map((lb) => (
+                <button
+                  key={`lb-${lb}`}
+                  onClick={() => recordDelivery({ runsBat: 0, extraType: 'LEG_BYE', runsExtras: lb })}
+                  className="py-2 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 font-bold text-xs border border-indigo-500/40"
+                >
+                  LB {lb}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Drawers: Rename */}
+        {activeDrawer === 'RENAME' && (
+          <div className="bg-[#0f172a] border-2 border-[#38bdf8] rounded-xl p-3 mb-2.5 text-left">
+            <div className="flex justify-between items-center text-xs font-black uppercase text-[#38bdf8] mb-2">
+              <span>Rename {renameTarget.toUpperCase()}</span>
+              <button onClick={() => setActiveDrawer(null)} className="text-gray-400 hover:text-white">✕</button>
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={renameValue}
+                onChange={(e) => setRenameValue(e.target.value)}
+                autoFocus
+                className="flex-1 px-3 py-2 bg-[#1e293b] border border-[#475569] rounded-lg text-white text-xs font-semibold"
+              />
+              <button
+                onClick={() => {
+                  if (renameTarget === 'team1') setTeam1(renameValue);
+                  else if (renameTarget === 'team2') setTeam2(renameValue);
+                  else if (renameTarget === 'bat1') setBat1(prev => ({ ...prev, name: renameValue }));
+                  else if (renameTarget === 'bat2') setBat2(prev => ({ ...prev, name: renameValue }));
+                  else if (renameTarget === 'bowler') switchBowler(renameValue);
+                  setActiveDrawer(null);
+                  showToast('Name updated');
+                }}
+                className="px-4 py-2 bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold text-xs rounded-lg"
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Drawers: Settings */}
+        {activeDrawer === 'SETTINGS' && (
+          <div className="bg-[#0f172a] border-2 border-[#38bdf8] rounded-xl p-3 mb-2.5 text-left space-y-2">
+            <div className="flex justify-between items-center text-xs font-black uppercase text-[#38bdf8]">
+              <span>Match Settings</span>
+              <button onClick={() => setActiveDrawer(null)} className="text-gray-400 hover:text-white">✕</button>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <label className="text-gray-400 block mb-1">Team 1</label>
+                <input
+                  type="text"
+                  value={team1}
+                  onChange={(e) => setTeam1(e.target.value)}
+                  className="w-full p-2 bg-[#1e293b] rounded border border-gray-600 text-white"
+                />
+              </div>
+              <div>
+                <label className="text-gray-400 block mb-1">Team 2</label>
+                <input
+                  type="text"
+                  value={team2}
+                  onChange={(e) => setTeam2(e.target.value)}
+                  className="w-full p-2 bg-[#1e293b] rounded border border-gray-600 text-white"
+                />
+              </div>
+            </div>
+            <div className="text-xs">
+              <label className="text-gray-400 block mb-1">Maximum Overs</label>
+              <input
+                type="number"
+                value={maxOvers}
+                onChange={(e) => setMaxOvers(parseInt(e.target.value, 10) || 20)}
+                className="w-full p-2 bg-[#1e293b] rounded border border-gray-600 text-white font-mono"
+              />
+            </div>
+            <button
+              onClick={() => { setActiveDrawer(null); showToast('Settings applied'); }}
+              className="w-full py-2 bg-[#0284c7] text-white font-bold text-xs rounded-lg mt-2"
+            >
+              Apply Settings
+            </button>
+          </div>
+        )}
+
+        {/* Standard Bat Runs Grid */}
+        <div className="grid grid-cols-6 gap-1.5 mb-2">
+          <button onClick={() => recordDelivery({ runsBat: 0 })} className="py-3 rounded-lg bg-[#334155] hover:bg-[#475569] text-white font-bold text-sm">0</button>
+          <button onClick={() => recordDelivery({ runsBat: 1 })} className="py-3 rounded-lg bg-[#334155] hover:bg-[#475569] text-white font-bold text-sm">1</button>
+          <button onClick={() => recordDelivery({ runsBat: 2 })} className="py-3 rounded-lg bg-[#334155] hover:bg-[#475569] text-white font-bold text-sm">2</button>
+          <button onClick={() => recordDelivery({ runsBat: 3 })} className="py-3 rounded-lg bg-[#334155] hover:bg-[#475569] text-white font-bold text-sm">3</button>
+          <button onClick={() => recordDelivery({ runsBat: 4 })} className="py-3 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-black text-sm">4</button>
+          <button onClick={() => recordDelivery({ runsBat: 6 })} className="py-3 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-sm">6</button>
+        </div>
+
+        {/* Advanced Extras Row */}
+        <div className="grid grid-cols-3 gap-1.5 mb-2">
+          <button onClick={() => setActiveDrawer(activeDrawer === 'NO_BALL' ? null : 'NO_BALL')} className="py-2.5 rounded-lg bg-[#d97706] hover:bg-[#b45309] text-white font-bold text-xs">No Ball (NB)</button>
+          <button onClick={() => setActiveDrawer(activeDrawer === 'WIDE' ? null : 'WIDE')} className="py-2.5 rounded-lg bg-[#d97706] hover:bg-[#b45309] text-white font-bold text-xs">Wide (WD)</button>
+          <button onClick={() => setActiveDrawer(activeDrawer === 'BYES' ? null : 'BYES')} className="py-2.5 rounded-lg bg-[#7c3aed] hover:bg-[#6d28d9] text-white font-bold text-xs">Byes / LB</button>
+        </div>
+
+        {/* Wicket Button */}
+        <button
+          onClick={() => {
+            const nextBatter = prompt('Wicket! Enter new incoming batter name:', 'Batter');
+            if (nextBatter !== null) {
+              const dismissed = isBat1Striker ? bat1 : bat2;
+              setDismissedBatsmen(prev => [
+                ...prev,
+                {
+                  name: dismissed.name,
+                  runs: dismissed.runs,
+                  balls: dismissed.balls,
+                  fours: dismissed.fours,
+                  sixes: dismissed.sixes,
+                  howOut: 'c & b Bowler'
+                }
+              ]);
+              if (isBat1Striker) setBat1({ name: nextBatter.trim() || 'Batter', runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
+              else setBat2({ name: nextBatter.trim() || 'Batter', runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
+              recordDelivery({ isWicket: true, wicketType: 'BOWLED' });
+            }
+          }}
+          className="w-full py-3 mb-2 rounded-lg bg-[#dc2626] hover:bg-[#b91c1c] text-white font-black text-sm shadow-md"
+        >
+          Wicket! (W)
+        </button>
+
+        {/* Control Buttons */}
+        <div className="grid grid-cols-3 gap-1.5 mb-3 text-xs">
+          <button onClick={() => setIsBat1Striker(prev => !prev)} className="py-2.5 rounded-lg bg-[#334155] hover:bg-[#475569] text-gray-200 font-bold">Swap Strike</button>
+          <button onClick={handleUndo} className="py-2.5 rounded-lg bg-[#334155] hover:bg-[#475569] text-gray-200 font-bold">Undo</button>
+          <button onClick={handleWhatsAppShare} className="py-2.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white font-bold">WhatsApp Share</button>
+          <button onClick={handleSwitchInnings} className="py-2.5 rounded-lg bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold">{currentInnings === 1 ? 'End Innings' : 'Finish Match'}</button>
+          <button onClick={() => setActiveDrawer('SETTINGS')} className="py-2.5 rounded-lg bg-[#334155] hover:bg-[#475569] text-gray-200 font-bold">Settings</button>
+          <button onClick={() => { if (window.confirm('Reset this match to zero?')) createNewCleanMatch(team1, team2, maxOvers); }} className="py-2.5 rounded-lg bg-[#334155] hover:bg-[#475569] text-gray-200 font-bold">Reset</button>
+          <button onClick={handleStartSuperOver} className="col-span-3 py-2.5 rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 text-white font-black">🔥 Start Super Over (Tie-Breaker Mode)</button>
+        </div>
+
+        {/* Complete Over-by-Over History Log */}
+        <div className="bg-[#090d16] border border-[#1e293b] rounded-xl p-3 text-left mb-3">
+          <div className="flex justify-between items-center text-xs font-black uppercase text-gray-400 mb-2">
+            <span>Complete Over-by-Over Record</span>
+            <span className="text-[#38bdf8]">{completedOvers.length} Overs Completed</span>
+          </div>
+          <div className="space-y-2 max-h-48 overflow-y-auto">
+            {completedOvers.length === 0 ? (
+              <div className="text-xs text-gray-500 text-center py-2">
+                Every completed over's breakdown and total sum will appear here.
+              </div>
+            ) : (
+              completedOvers.map((ov, i) => (
+                <div key={i} className="bg-[#131c2e] border border-[#1e293b] rounded-lg p-2 text-xs">
+                  <div className="flex justify-between items-center mb-1.5">
+                    <span className="font-bold text-white">Over {ov.overNum} <span className="text-gray-400 font-normal">({ov.bowlerName})</span></span>
+                    <span className="bg-[#0f172a] text-[#38bdf8] font-bold px-2 py-0.5 rounded-full text-[10px]">Over Sum: {ov.overSum} | End: {ov.teamScoreAtEnd}</span>
+                  </div>
+                  <div className="flex gap-1 flex-wrap">
+                    {ov.deliveries?.map((d, dIdx) => (
+                      <BallBadge key={dIdx} badge={d.label} isFreeHit={d.isFreeHit} size="sm" />
+                    ))}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Full Innings Scorecard with BOTH Innings Selector */}
+        <div className="bg-[#090d16] border border-[#1e293b] rounded-xl p-3 text-left">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-3">
+            <span className="text-xs font-black uppercase text-gray-300">
+              Full Scorecard — Both Innings
+            </span>
+
+            {/* Innings Toggle Buttons */}
+            <div className="flex items-center gap-1 bg-[#131c2e] p-1 rounded-lg border border-[#334155] text-[10px] font-bold">
+              <button
+                onClick={() => setScorecardView('CURRENT')}
+                className={`px-2 py-1 rounded transition-colors ${scorecardView === 'CURRENT' ? 'bg-[#00D68F] text-black font-black' : 'text-gray-400 hover:text-white'}`}
+              >
+                Current
+              </button>
+              {innings1Data && (
+                <button
+                  onClick={() => setScorecardView('INN1')}
+                  className={`px-2 py-1 rounded transition-colors ${scorecardView === 'INN1' ? 'bg-[#00D68F] text-black font-black' : 'text-gray-400 hover:text-white'}`}
+                >
+                  1st Inn
+                </button>
+              )}
+              {innings1Data && (
+                <button
+                  onClick={() => setScorecardView('BOTH')}
+                  className={`px-2 py-1 rounded transition-colors ${scorecardView === 'BOTH' ? 'bg-[#38bdf8] text-black font-black' : 'text-gray-400 hover:text-white'}`}
+                >
+                  Both Innings
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* VIEW 1: 1st Innings Scorecard (shown if INN1 or BOTH) */}
+          {(scorecardView === 'INN1' || scorecardView === 'BOTH') && innings1Data && (
+            <div className="mb-6 p-2.5 rounded-lg bg-[#0f172a] border border-[#1e293b] space-y-2">
+              <div className="flex justify-between items-center text-xs font-black text-[#38bdf8] border-b border-[#334155] pb-1">
+                <span>1ST INNINGS: {innings1Data.teamName}</span>
+                <span>{innings1Data.runs}/{innings1Data.wickets} ({Math.floor(innings1Data.legalBalls / 6)}.{innings1Data.legalBalls % 6} ov)</span>
+              </div>
+
+              {/* Batting 1 */}
+              <table className="w-full text-xs text-right mb-2">
+                <thead>
+                  <tr className="text-gray-400 text-[10px] uppercase border-b border-[#334155]">
+                    <th className="text-left py-1">Batter</th>
+                    <th className="py-1">Dismissal</th>
+                    <th className="py-1">R</th>
+                    <th className="py-1">B</th>
+                    <th className="py-1">4s</th>
+                    <th className="py-1">6s</th>
+                    <th className="py-1">SR</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#1e293b] font-mono text-gray-200">
+                  {innings1Data.battingCard?.map((b, idx) => (
+                    <tr key={idx}>
+                      <td className="text-left py-1.5 font-sans font-bold text-white">{b.name}</td>
+                      <td className="text-left py-1.5 font-sans text-gray-400 text-[10px]">{b.howOut || 'not out'}</td>
+                      <td>{b.runs}</td>
+                      <td className="text-gray-400">{b.balls}</td>
+                      <td className="text-gray-400">{b.fours || 0}</td>
+                      <td className="text-gray-400">{b.sixes || 0}</td>
+                      <td className="text-[#38bdf8]">{b.balls > 0 ? ((b.runs / b.balls) * 100).toFixed(1) : '0.0'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              {/* Bowling 1 */}
+              <table className="w-full text-xs text-right">
+                <thead>
+                  <tr className="text-gray-400 text-[10px] uppercase border-b border-[#334155]">
+                    <th className="text-left py-1">Bowler</th>
+                    <th className="py-1">O</th>
+                    <th className="py-1">R</th>
+                    <th className="py-1">W</th>
+                    <th className="py-1">Econ</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#1e293b] font-mono text-gray-200">
+                  {innings1Data.bowlingCard?.map((bw, idx) => (
+                    <tr key={idx}>
+                      <td className="text-left py-1.5 font-sans font-bold text-white">{bw.name}</td>
+                      <td>{Math.floor(bw.legalBalls / 6)}.{bw.legalBalls % 6}</td>
+                      <td>{bw.runsConceded}</td>
+                      <td className="text-[#38bdf8] font-bold">{bw.wickets}</td>
+                      <td>{bw.legalBalls > 0 ? ((bw.runsConceded / bw.legalBalls) * 6).toFixed(2) : '0.00'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* VIEW 2: Current Innings / 2nd Innings Scorecard */}
+          {(scorecardView === 'CURRENT' || scorecardView === 'BOTH' || (scorecardView === 'INN2' && currentInnings === 2)) && (
+            <div className="space-y-2">
+              <div className="flex justify-between items-center text-xs font-black text-[#00D68F] border-b border-[#334155] pb-1">
+                <span>{currentInnings === 2 ? `2ND INNINGS: ${currentBattingTeam}` : `1ST INNINGS: ${currentBattingTeam}`}</span>
+                <span>{runs}/{wickets} ({Math.floor(legalBalls / 6)}.{legalBalls % 6} ov)</span>
+              </div>
+
+              {/* Current Batting Table */}
+              <table className="w-full text-xs text-right mb-3">
+                <thead>
+                  <tr className="text-gray-400 text-[10px] uppercase border-b border-[#334155]">
+                    <th className="text-left py-1">Batter</th>
+                    <th className="py-1">Status</th>
+                    <th className="py-1">R</th>
+                    <th className="py-1">B</th>
+                    <th className="py-1">4s</th>
+                    <th className="py-1">6s</th>
+                    <th className="py-1">SR</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#131c2e] font-mono text-gray-200">
+                  <tr className="font-bold text-white">
+                    <td className="text-left py-1.5 font-sans">{bat1.name} {isBat1Striker ? '*' : ''}</td>
+                    <td className="text-left py-1.5 font-sans text-[#00D68F] text-[10px]">batting</td>
+                    <td>{bat1.runs}</td>
+                    <td className="text-gray-400">{bat1.balls}</td>
+                    <td className="text-gray-400">{bat1.fours}</td>
+                    <td className="text-gray-400">{bat1.sixes}</td>
+                    <td className="text-[#38bdf8]">{bat1.balls > 0 ? ((bat1.runs / bat1.balls) * 100).toFixed(1) : '0.0'}</td>
+                  </tr>
+                  <tr className="font-bold text-white">
+                    <td className="text-left py-1.5 font-sans">{bat2.name} {!isBat1Striker ? '*' : ''}</td>
+                    <td className="text-left py-1.5 font-sans text-[#00D68F] text-[10px]">batting</td>
+                    <td>{bat2.runs}</td>
+                    <td className="text-gray-400">{bat2.balls}</td>
+                    <td className="text-gray-400">{bat2.fours}</td>
+                    <td className="text-gray-400">{bat2.sixes}</td>
+                    <td className="text-[#38bdf8]">{bat2.balls > 0 ? ((bat2.runs / bat2.balls) * 100).toFixed(1) : '0.0'}</td>
+                  </tr>
+                  {dismissedBatsmen.map((db, idx) => (
+                    <tr key={idx} className="text-gray-400">
+                      <td className="text-left py-1 font-sans">{db.name}</td>
+                      <td className="text-left py-1 font-sans text-red-400 text-[10px]">{db.howOut || 'out'}</td>
+                      <td>{db.runs}</td>
+                      <td>{db.balls}</td>
+                      <td>{db.fours || 0}</td>
+                      <td>{db.sixes || 0}</td>
+                      <td>{db.balls > 0 ? ((db.runs / db.balls) * 100).toFixed(1) : '0.0'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              {/* Current Bowling Table */}
+              <table className="w-full text-xs text-right">
+                <thead>
+                  <tr className="text-gray-400 text-[10px] uppercase border-b border-[#334155]">
+                    <th className="text-left py-1">Bowler</th>
+                    <th className="py-1">O</th>
+                    <th className="py-1">R</th>
+                    <th className="py-1">W</th>
+                    <th className="py-1">Econ</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#131c2e] font-mono text-gray-200">
+                  {currentInningsBowlers.map((bw, idx) => (
+                    <tr key={idx}>
+                      <td className="text-left py-1.5 font-sans font-bold text-white">
+                        {bw.name} {bw.name === bowler.name ? '(current)' : ''}
+                      </td>
+                      <td>{Math.floor(bw.legalBalls / 6)}.{bw.legalBalls % 6}</td>
+                      <td>{bw.runsConceded}</td>
+                      <td className="text-[#38bdf8] font-bold">{bw.wickets}</td>
+                      <td>{bw.legalBalls > 0 ? ((bw.runsConceded / bw.legalBalls) * 6).toFixed(2) : '0.00'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+        </div>
+
+      </div>
+
+      {/* QR Code Sharing Modal */}
+      {matchCode && (
+        <QRCodeModal
+          isOpen={isQRModalOpen}
+          matchCode={matchCode}
+          title={`${team1} vs ${team2}`}
+          onClose={() => setIsQRModalOpen(false)}
+        />
+      )}
+    </div>
+  );
+}

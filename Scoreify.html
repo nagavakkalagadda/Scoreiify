@@ -1,0 +1,1846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Local Cricket Scoreboard - Complete Match & Super Over Edition</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: #0b1120;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 14px;
+    }
+
+    .scoreboard-card {
+      background-color: #1e293b;
+      border: 2px solid #334155;
+      border-radius: 16px;
+      padding: 18px;
+      width: 100%;
+      max-width: 540px;
+      text-align: center;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+
+    /* Super Over Active Banner */
+    .super-over-banner {
+      display: none;
+      background: linear-gradient(90deg, #7c3aed, #db2777, #7c3aed);
+      background-size: 200% 200%;
+      animation: pulseGlow 2s infinite;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 0.82rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 7px 12px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      box-shadow: 0 0 14px rgba(219, 39, 119, 0.5);
+    }
+
+    /* Free Hit Banner */
+    .free-hit-badge {
+      display: none;
+      background: linear-gradient(90deg, #ef4444, #f59e0b, #ef4444);
+      background-size: 200% 200%;
+      animation: pulseGlow 1.5s infinite;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 8px 12px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      box-shadow: 0 0 15px rgba(239, 68, 68, 0.6);
+    }
+
+    @keyframes pulseGlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Match Header */
+    .match-header {
+      background-color: #090d16;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border: 1px solid #1e293b;
+    }
+
+    .teams-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .batting-badge {
+      background-color: #2563eb;
+      color: #ffffff;
+      font-size: 0.65rem;
+      padding: 2px 7px;
+      border-radius: 10px;
+      text-transform: uppercase;
+      font-weight: 800;
+    }
+
+    .innings-info {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Main Scoreboard Display */
+    .main-display {
+      background-color: #090d16;
+      border-radius: 12px;
+      padding: 14px 12px;
+      margin-bottom: 10px;
+      border: 1px solid #1e293b;
+    }
+
+    .score-headline {
+      font-size: 3.2rem;
+      font-weight: 800;
+      color: #38bdf8;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .overs-subline {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    .rates-row {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      font-size: 0.82rem;
+      color: #94a3b8;
+      font-weight: 600;
+      flex-wrap: wrap;
+    }
+
+    .rates-row span b { color: #38bdf8; }
+
+    /* Chase Banner */
+    .chase-banner {
+      background-color: #1e3a5f;
+      border: 1px solid #2563eb;
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      text-align: center;
+      display: none;
+    }
+
+    .chase-target { font-size: 0.9rem; font-weight: 700; color: #93c5fd; }
+    .chase-equation { font-size: 0.8rem; color: #ffffff; }
+
+    /* Active Players Card */
+    .players-box {
+      background-color: #090d16;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+      text-align: left;
+      font-size: 0.84rem;
+    }
+
+    .player-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px;
+      border-bottom: 1px solid #1e293b;
+      gap: 6px;
+    }
+
+    .player-row:last-child { border-bottom: none; }
+
+    .striker-indicator {
+      color: #38bdf8;
+      font-weight: 800;
+      margin-right: 4px;
+    }
+
+    .player-name {
+      font-weight: 700;
+      color: #f1f5f9;
+      cursor: pointer;
+      text-decoration: underline dotted #475569;
+    }
+
+    .player-stats {
+      color: #94a3b8;
+      font-family: monospace;
+      font-size: 0.82rem;
+    }
+
+    .player-stats b { color: #38bdf8; }
+
+    .bowler-row {
+      background-color: #0f172a;
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Current Over Tracker Ribbon */
+    .over-tracker {
+      background-color: #090d16;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border: 1px solid #1e293b;
+    }
+
+    .over-tracker-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 6px;
+    }
+
+    .over-tracker-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+
+    .over-sum-pill {
+      background-color: #1e293b;
+      color: #38bdf8;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+    }
+
+    .balls-timeline {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      min-height: 28px;
+      align-items: center;
+    }
+
+    .ball-badge {
+      min-width: 28px;
+      height: 28px;
+      padding: 0 6px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background-color: #334155;
+      color: #ffffff;
+    }
+
+    .badge-dot { background-color: #1e293b; color: #94a3b8; border: 1px solid #475569; }
+    .badge-four { background-color: #2563eb; }
+    .badge-six { background-color: #16a34a; }
+    .badge-wicket { background-color: #dc2626; }
+    .badge-extra { background-color: #d97706; }
+    .badge-byes { background-color: #7c3aed; }
+    .badge-fh { border: 2px solid #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.5); }
+
+    /* Inline Sub-Panel */
+    .inline-drawer {
+      display: none;
+      background-color: #0f172a;
+      border: 2px solid #38bdf8;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      text-align: left;
+    }
+
+    .drawer-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #38bdf8;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .drawer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .drawer-input-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .drawer-input-row input {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #fff;
+      font-size: 0.85rem;
+    }
+
+    /* Button Grids */
+    .button-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .extras-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    button {
+      padding: 12px 4px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+
+    button:active { transform: scale(0.96); }
+
+    .btn-run { background-color: #334155; color: #ffffff; }
+    .btn-boundary { background-color: #2563eb; color: #ffffff; }
+    .btn-six { background-color: #16a34a; color: #ffffff; }
+    .btn-extra { background-color: #d97706; color: #ffffff; font-size: 0.82rem; }
+    .btn-byes { background-color: #7c3aed; color: #ffffff; font-size: 0.82rem; }
+    .btn-wicket { background-color: #dc2626; color: #ffffff; width: 100%; padding: 12px; margin-bottom: 8px; }
+
+    /* Controls */
+    .controls-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .btn-ctrl {
+      background-color: #334155;
+      color: #cbd5e1;
+      padding: 9px 4px;
+      font-size: 0.78rem;
+    }
+
+    .btn-share {
+      background-color: #059669;
+      color: #ffffff;
+      padding: 9px 4px;
+      font-size: 0.78rem;
+    }
+
+    .btn-ctrl-primary {
+      background-color: #0284c7;
+      color: #ffffff;
+      font-size: 0.78rem;
+    }
+
+    .btn-super-over {
+      background: linear-gradient(90deg, #7c3aed, #db2777);
+      color: #ffffff;
+      grid-column: span 3;
+      padding: 10px;
+      font-size: 0.82rem;
+      letter-spacing: 0.03em;
+    }
+
+    /* Complete Over-by-Over History Log */
+    .over-history-section {
+      background-color: #090d16;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: left;
+      margin-bottom: 12px;
+    }
+
+    .over-history-title {
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .over-history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .over-record-card {
+      background-color: #131c2e;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .over-record-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.8rem;
+    }
+
+    .over-record-num {
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .over-record-bowler {
+      color: #94a3b8;
+      font-size: 0.75rem;
+      margin-left: 6px;
+    }
+
+    .over-record-sum {
+      font-weight: 800;
+      color: #38bdf8;
+      background-color: #0f172a;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+    }
+
+    /* Full Match Scorecard Tables */
+    .scorecard-section {
+      background-color: #090d16;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: left;
+    }
+
+    .scorecard-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      margin-bottom: 12px;
+    }
+
+    .scorecard-table:last-child {
+      margin-bottom: 0;
+    }
+
+    .scorecard-table th {
+      color: #94a3b8;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 6px 4px;
+      border-bottom: 1px solid #334155;
+      text-align: right;
+    }
+
+    .scorecard-table th:first-child {
+      text-align: left;
+    }
+
+    .scorecard-table td {
+      padding: 6px 4px;
+      border-bottom: 1px solid #131c2e;
+      color: #e2e8f0;
+      text-align: right;
+      font-family: monospace;
+    }
+
+    .scorecard-table td:first-child {
+      text-align: left;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .status-sub {
+      display: block;
+      font-size: 0.68rem;
+      color: #64748b;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #10b981;
+      color: #ffffff;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 100;
+    }
+
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <div class="scoreboard-card">
+    <div id="toast" class="toast">Scorecard updated!</div>
+
+    <!-- Super Over Active Banner -->
+    <div id="superOverBanner" class="super-over-banner">🔥 SUPER OVER #<span id="soNumDisplay">1</span> • MAX 1 OVER & 2 WICKETS 🔥</div>
+
+    <!-- Free Hit Alert Banner -->
+    <div id="freeHitBanner" class="free-hit-badge">⚡ FREE HIT ACTIVE ON THIS BALL ⚡</div>
+
+    <!-- Match Info Header -->
+    <div class="match-header">
+      <div class="teams-title">
+        <span id="battingTeamDisplay">Royal Strikers</span> 
+        <span class="batting-badge">Batting</span>
+        <span style="color:#64748b; font-size:0.85rem;">vs</span>
+        <span id="bowlingTeamDisplay" style="color:#94a3b8;">City Tigers</span>
+      </div>
+      <div class="innings-info">
+        <span id="inningsBadge">1st Innings</span>
+        <span id="matchOversDisplay">Max: 20 Overs</span>
+      </div>
+    </div>
+
+    <!-- Main Scoreboard Display -->
+    <div class="main-display">
+      <div class="score-headline"><span id="runs">0</span> / <span id="wickets">0</span></div>
+      <div class="overs-subline">Overs: <span id="overs">0.0</span> / <span id="maxOversNum">20</span></div>
+      <div class="rates-row">
+        <span>CRR: <b id="crr">0.00</b></span>
+        <span id="rrrContainer" style="display: none;">RRR: <b id="rrr">0.00</b></span>
+        <span>Extras: <b id="extrasTotal">0</b></span>
+      </div>
+    </div>
+
+    <!-- 2nd Innings Target Banner -->
+    <div class="chase-banner" id="chaseBanner">
+      <div class="chase-target">Target: <span id="targetDisplay">0</span></div>
+      <div class="chase-equation" id="chaseEquation">Need 0 runs in 0 balls</div>
+    </div>
+
+    <!-- Active Batsmen & Bowler Tracker -->
+    <div class="players-box">
+      <div class="player-row">
+        <div>
+          <span class="striker-indicator" id="bat1Star">*</span>
+          <span class="player-name" id="bat1Name" onclick="openRenameDrawer('bat1')">Virat</span>
+        </div>
+        <div class="player-stats">
+          <b id="bat1Runs">0</b> (<span id="bat1Balls">0</span>) | 4s:<span id="bat1Fours">0</span> 6s:<span id="bat1Sixes">0</span> | SR:<span id="bat1SR">0.0</span>
+        </div>
+      </div>
+
+      <div class="player-row">
+        <div>
+          <span class="striker-indicator" id="bat2Star" style="visibility: hidden;">*</span>
+          <span class="player-name" id="bat2Name" onclick="openRenameDrawer('bat2')">Rohit</span>
+        </div>
+        <div class="player-stats">
+          <b id="bat2Runs">0</b> (<span id="bat2Balls">0</span>) | 4s:<span id="bat2Fours">0</span> 6s:<span id="bat2Sixes">0</span> | SR:<span id="bat2SR">0.0</span>
+        </div>
+      </div>
+
+      <div class="bowler-row">
+        <div>
+          <span style="color:#38bdf8; font-size:0.75rem; font-weight:800; text-transform:uppercase;">Bowl:</span>
+          <span class="player-name" id="bowlerName" onclick="openRenameDrawer('bowler')">Bumrah</span>
+        </div>
+        <div class="player-stats">
+          <span id="bowlOvers">0.0</span> ov | <span id="bowlRuns">0</span> r | <b id="bowlWickets">0</b> w | Econ:<span id="bowlEcon">0.0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Current Over Live Ribbon with Over Sum -->
+    <div class="over-tracker">
+      <div class="over-tracker-header">
+        <span class="over-tracker-label" id="currentOverTitle">Current Over (Over 1)</span>
+        <span class="over-sum-pill">Over Sum: <span id="currentOverSum">0</span> Runs</span>
+      </div>
+      <div class="balls-timeline" id="thisOverTimeline">
+        <span style="font-size: 0.8rem; color: #64748b;">Waiting for first delivery...</span>
+      </div>
+    </div>
+
+    <!-- Dynamic Inline Action Drawer (No-Ball / Wide / Byes / Wicket / Super Over / Settings) -->
+    <div id="inlineDrawer" class="inline-drawer"></div>
+
+    <!-- Standard Bat Runs Grid -->
+    <div class="button-grid">
+      <button class="btn-run" onclick="recordBall(0, '0')">0</button>
+      <button class="btn-run" onclick="recordBall(1, '1')">1</button>
+      <button class="btn-run" onclick="recordBall(2, '2')">2</button>
+      <button class="btn-run" onclick="recordBall(3, '3')">3</button>
+      <button class="btn-boundary" onclick="recordBall(4, '4')">4</button>
+      <button class="btn-six" onclick="recordBall(6, '6')">6</button>
+    </div>
+
+    <!-- Advanced Extras Row -->
+    <div class="extras-grid">
+      <button class="btn-extra" onclick="openNoBallDrawer()">No Ball (NB)</button>
+      <button class="btn-extra" onclick="openWideDrawer()">Wide (WD)</button>
+      <button class="btn-byes" onclick="openByesDrawer()">Byes / LB</button>
+    </div>
+
+    <!-- Wicket Button -->
+    <button class="btn-wicket" onclick="openWicketDrawer()">Wicket! (W)</button>
+
+    <!-- Control Buttons -->
+    <div class="controls-row">
+      <button class="btn-ctrl" onclick="rotateStrikeManual()">Swap Strike</button>
+      <button class="btn-ctrl" onclick="undoLastBall()">Undo</button>
+      <button class="btn-share" onclick="shareMatchSummary()">WhatsApp Share</button>
+      <button class="btn-ctrl-primary" id="inningsBtn" onclick="openSwitchInningsDrawer()">End Innings</button>
+      <button class="btn-ctrl" onclick="openSettingsDrawer()">Settings</button>
+      <button class="btn-ctrl" onclick="openResetDrawer()">Reset</button>
+      <button class="btn-super-over" id="superOverBtn" onclick="openSuperOverDrawer()">🔥 Start Super Over (Tie-Breaker Mode)</button>
+    </div>
+
+    <!-- Complete Over-by-Over History Log -->
+    <div class="over-history-section">
+      <div class="over-history-title">
+        <span>Complete Over-by-Over Record</span>
+        <span id="totalOversLogged" style="color:#38bdf8;">0 Overs Completed</span>
+      </div>
+      <div class="over-history-list" id="overHistoryList">
+        <div style="font-size: 0.8rem; color: #64748b; text-align: center; padding: 10px;">
+          Every over's ball-by-ball breakdown and total sum will appear here live.
+        </div>
+      </div>
+    </div>
+
+    <!-- Full Batting & Bowling Scorecard Tables -->
+    <div class="scorecard-section">
+      <div class="over-history-title">
+        <span>Full Innings Scorecard</span>
+        <span id="scorecardTeamLabel" style="color:#38bdf8;">Batting & Bowling</span>
+      </div>
+
+      <table class="scorecard-table">
+        <thead>
+          <tr>
+            <th>Batsman</th>
+            <th>R</th>
+            <th>B</th>
+            <th>4s</th>
+            <th>6s</th>
+            <th>SR</th>
+          </tr>
+        </thead>
+        <tbody id="fullBattingBody"></tbody>
+      </table>
+
+      <table class="scorecard-table">
+        <thead>
+          <tr>
+            <th>Bowler</th>
+            <th>O</th>
+            <th>R</th>
+            <th>W</th>
+            <th>Econ</th>
+          </tr>
+        </thead>
+        <tbody id="fullBowlingBody"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <script>
+    const STORAGE_KEY = "LOCAL_CRICKET_PRO_SUPER_OVER_V4";
+
+    // Match Setup
+    let team1 = "Royal Strikers";
+    let team2 = "City Tigers";
+    let maxOvers = 20;
+    let regulationMaxOvers = 20;
+
+    // Super Over State
+    let isSuperOver = false;
+    let superOverNumber = 0;
+    let soBatFirstTeam = "";
+    let soBatSecondTeam = "";
+    let regulationHistoryNotes = [];
+
+    // Match Score
+    let currentInnings = 1;
+    let innings1Summary = null;
+    let innings1OversRecord = [];
+    let target = null;
+    let runs = 0;
+    let wickets = 0;
+    let legalBalls = 0;
+    let extrasTotal = 0;
+    let isFreeHit = false;
+    
+    // Players State
+    let batsman1 = { name: "Virat", runs: 0, balls: 0, fours: 0, sixes: 0 };
+    let batsman2 = { name: "Rohit", runs: 0, balls: 0, fours: 0, sixes: 0 };
+    let isBat1Striker = true;
+    let dismissedBatsmen = [];
+
+    let bowler = { name: "Bumrah", legalBalls: 0, runsConceded: 0, wickets: 0 };
+    let bowlersMap = {};
+
+    // Current Over & Completed Overs History
+    let currentOverDeliveries = [];
+    let completedOvers = [];
+
+    let historyStack = [];
+
+    // Max wickets allowed (2 in Super Over, 10 in normal match)
+    function getMaxWickets() {
+      return isSuperOver ? 2 : 10;
+    }
+
+    function getActiveBattingTeam() {
+      if (isSuperOver) {
+        return currentInnings === 1 ? soBatFirstTeam : soBatSecondTeam;
+      }
+      return currentInnings === 1 ? team1 : team2;
+    }
+
+    function getActiveBowlingTeam() {
+      if (isSuperOver) {
+        return currentInnings === 1 ? soBatSecondTeam : soBatFirstTeam;
+      }
+      return currentInnings === 1 ? team2 : team1;
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    function closeDrawer() {
+      const drawer = document.getElementById('inlineDrawer');
+      drawer.style.display = 'none';
+      drawer.innerHTML = '';
+    }
+
+    function syncActiveBowlerToRoster() {
+      bowlersMap[bowler.name] = { ...bowler };
+    }
+
+    function switchActiveBowler(newName) {
+      syncActiveBowlerToRoster();
+      if (bowlersMap[newName]) {
+        bowler = { ...bowlersMap[newName] };
+      } else {
+        bowler = { name: newName, legalBalls: 0, runsConceded: 0, wickets: 0 };
+        bowlersMap[newName] = { ...bowler };
+      }
+    }
+
+    function saveToLocalStorage() {
+      syncActiveBowlerToRoster();
+      try {
+        const state = {
+          team1, team2, maxOvers, regulationMaxOvers,
+          isSuperOver, superOverNumber, soBatFirstTeam, soBatSecondTeam, regulationHistoryNotes,
+          currentInnings, innings1Summary, innings1OversRecord, target,
+          runs, wickets, legalBalls, extrasTotal, isFreeHit,
+          batsman1, batsman2, isBat1Striker, dismissedBatsmen,
+          bowler, bowlersMap,
+          currentOverDeliveries, completedOvers
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage errors in sandboxed contexts
+      }
+    }
+
+    function loadFromLocalStorage() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return;
+        const s = JSON.parse(saved);
+        team1 = s.team1 || team1;
+        team2 = s.team2 || team2;
+        maxOvers = s.maxOvers || 20;
+        regulationMaxOvers = s.regulationMaxOvers || 20;
+        isSuperOver = s.isSuperOver || false;
+        superOverNumber = s.superOverNumber || 0;
+        soBatFirstTeam = s.soBatFirstTeam || team2;
+        soBatSecondTeam = s.soBatSecondTeam || team1;
+        regulationHistoryNotes = s.regulationHistoryNotes || [];
+        currentInnings = s.currentInnings || 1;
+        innings1Summary = s.innings1Summary || null;
+        innings1OversRecord = s.innings1OversRecord || [];
+        target = s.target || null;
+        runs = s.runs || 0;
+        wickets = s.wickets || 0;
+        legalBalls = s.legalBalls || 0;
+        extrasTotal = s.extrasTotal || 0;
+        isFreeHit = s.isFreeHit || false;
+        batsman1 = s.batsman1 || batsman1;
+        batsman2 = s.batsman2 || batsman2;
+        isBat1Striker = s.isBat1Striker !== undefined ? s.isBat1Striker : true;
+        dismissedBatsmen = s.dismissedBatsmen || [];
+        bowler = s.bowler || bowler;
+        bowlersMap = s.bowlersMap || {};
+        currentOverDeliveries = s.currentOverDeliveries || [];
+        completedOvers = s.completedOvers || [];
+      } catch (e) {
+        // Ignore storage errors in sandboxed contexts
+      }
+    }
+
+    function getCurrentOverSum() {
+      return currentOverDeliveries.reduce((acc, item) => acc + (item.runsAdded || 0), 0);
+    }
+
+    function createBadgeElement(item) {
+      const badge = document.createElement('div');
+      badge.className = 'ball-badge';
+      const label = typeof item === 'string' ? item : item.label;
+      badge.textContent = label;
+
+      if (label === '0' || label === 'FH(0)') badge.classList.add('badge-dot');
+      else if (label.includes('4')) badge.classList.add('badge-four');
+      else if (label.includes('6')) badge.classList.add('badge-six');
+      else if (label.includes('W') || label.includes('RO')) badge.classList.add('badge-wicket');
+      else if (label.startsWith('WD') || label.startsWith('NB')) badge.classList.add('badge-extra');
+      else if (label.includes('B')) badge.classList.add('badge-byes');
+
+      if (item.isFreeHitBall || label.startsWith('FH')) {
+        badge.classList.add('badge-fh');
+      }
+      return badge;
+    }
+
+    function updateDisplay() {
+      syncActiveBowlerToRoster();
+
+      const maxWkts = getMaxWickets();
+      const batTeam = getActiveBattingTeam();
+      const bowlTeam = getActiveBowlingTeam();
+
+      document.getElementById('runs').textContent = runs;
+      document.getElementById('wickets').textContent = wickets;
+      document.getElementById('extrasTotal').textContent = extrasTotal;
+      
+      const fullOvers = Math.floor(legalBalls / 6);
+      const ballsInOver = legalBalls % 6;
+      document.getElementById('overs').textContent = `${fullOvers}.${ballsInOver}`;
+      document.getElementById('maxOversNum').textContent = maxOvers;
+
+      // Super Over Banner & Info
+      const soBanner = document.getElementById('superOverBanner');
+      if (isSuperOver) {
+        soBanner.style.display = 'block';
+        document.getElementById('soNumDisplay').textContent = superOverNumber;
+        document.getElementById('matchOversDisplay').textContent = `Super Over: 1 Ov (Max 2 Wkts)`;
+      } else {
+        soBanner.style.display = 'none';
+        document.getElementById('matchOversDisplay').textContent = `Max: ${maxOvers} Overs`;
+      }
+
+      document.getElementById('freeHitBanner').style.display = isFreeHit ? 'block' : 'none';
+
+      document.getElementById('battingTeamDisplay').textContent = batTeam;
+      document.getElementById('bowlingTeamDisplay').textContent = bowlTeam;
+
+      if (currentInnings === 1) {
+        document.getElementById('inningsBadge').textContent = isSuperOver ? `Super Over #${superOverNumber} • 1st Bat` : "1st Innings";
+        document.getElementById('chaseBanner').style.display = "none";
+        document.getElementById('rrrContainer').style.display = "none";
+        document.getElementById('inningsBtn').textContent = isSuperOver ? "End SO 1st Bat" : "End 1st Innings";
+        document.getElementById('scorecardTeamLabel').textContent = `${batTeam} (${isSuperOver ? 'Super Over' : '1st Innings'})`;
+      } else {
+        document.getElementById('inningsBadge').textContent = isSuperOver ? `Super Over #${superOverNumber} • Chase` : "2nd Innings";
+        document.getElementById('chaseBanner').style.display = "block";
+        document.getElementById('rrrContainer').style.display = "inline";
+        document.getElementById('inningsBtn').textContent = "Finish Match";
+        document.getElementById('scorecardTeamLabel').textContent = `${batTeam} (${isSuperOver ? 'Super Over Chase' : '2nd Innings'})`;
+      }
+
+      // CRR
+      const oversBowledDecimal = fullOvers + (ballsInOver / 6);
+      const crr = oversBowledDecimal > 0 ? (runs / oversBowledDecimal).toFixed(2) : "0.00";
+      document.getElementById('crr').textContent = crr;
+
+      // RRR & Result / Tie Detection
+      if (currentInnings === 2 && target !== null) {
+        document.getElementById('targetDisplay').textContent = target;
+        const runsNeeded = target - runs;
+        const totalBallsInMatch = maxOvers * 6;
+        const ballsRemaining = Math.max(0, totalBallsInMatch - legalBalls);
+
+        if (runs >= target) {
+          const wktsLeft = maxWkts - wickets;
+          document.getElementById('chaseEquation').textContent =
+            isSuperOver
+              ? `🏆 ${batTeam} WON SUPER OVER #${superOverNumber} (${wktsLeft} wkts left)!`
+              : `🏆 ${batTeam} won by ${wktsLeft} wickets!`;
+          document.getElementById('rrr').textContent = "0.00";
+        } else if (ballsRemaining === 0 || wickets >= maxWkts) {
+          if (runs === target - 1) {
+            document.getElementById('chaseEquation').textContent =
+              `🔥 MATCH TIED AT ${runs}! Click 'Start Super Over' below!`;
+          } else {
+            document.getElementById('chaseEquation').textContent =
+              isSuperOver
+                ? `🏆 ${bowlTeam} WON SUPER OVER #${superOverNumber} by ${runsNeeded - 1} runs!`
+                : `🏆 ${bowlTeam} won by ${runsNeeded - 1} runs!`;
+          }
+          document.getElementById('rrr').textContent = "-";
+        } else {
+          const rrr = ((runsNeeded / ballsRemaining) * 6).toFixed(2);
+          document.getElementById('rrr').textContent = rrr;
+          document.getElementById('chaseEquation').textContent =
+            `Need ${runsNeeded} runs in ${ballsRemaining} ${ballsRemaining === 1 ? 'ball' : 'balls'} to win (${maxWkts - wickets} wkts in hand)`;
+        }
+      }
+
+      // Batsmen
+      document.getElementById('bat1Name').textContent = batsman1.name;
+      document.getElementById('bat1Runs').textContent = batsman1.runs;
+      document.getElementById('bat1Balls').textContent = batsman1.balls;
+      document.getElementById('bat1Fours').textContent = batsman1.fours;
+      document.getElementById('bat1Sixes').textContent = batsman1.sixes;
+      document.getElementById('bat1SR').textContent = batsman1.balls > 0 ? ((batsman1.runs / batsman1.balls) * 100).toFixed(1) : "0.0";
+
+      document.getElementById('bat2Name').textContent = batsman2.name;
+      document.getElementById('bat2Runs').textContent = batsman2.runs;
+      document.getElementById('bat2Balls').textContent = batsman2.balls;
+      document.getElementById('bat2Fours').textContent = batsman2.fours;
+      document.getElementById('bat2Sixes').textContent = batsman2.sixes;
+      document.getElementById('bat2SR').textContent = batsman2.balls > 0 ? ((batsman2.runs / batsman2.balls) * 100).toFixed(1) : "0.0";
+
+      document.getElementById('bat1Star').style.visibility = isBat1Striker ? "visible" : "hidden";
+      document.getElementById('bat2Star').style.visibility = isBat1Striker ? "hidden" : "visible";
+
+      // Bowler
+      const bowlFullOvers = Math.floor(bowler.legalBalls / 6);
+      const bowlBallsRem = bowler.legalBalls % 6;
+      document.getElementById('bowlerName').textContent = bowler.name;
+      document.getElementById('bowlOvers').textContent = `${bowlFullOvers}.${bowlBallsRem}`;
+      document.getElementById('bowlRuns').textContent = bowler.runsConceded;
+      document.getElementById('bowlWickets').textContent = bowler.wickets;
+      const bowlDecimalOvers = bowlFullOvers + (bowlBallsRem / 6);
+      document.getElementById('bowlEcon').textContent = bowlDecimalOvers > 0 ? (bowler.runsConceded / bowlDecimalOvers).toFixed(1) : "0.0";
+
+      renderThisOver(fullOvers);
+      renderOverHistory();
+      renderFullScorecard();
+      saveToLocalStorage();
+    }
+
+    function renderThisOver(fullOvers) {
+      const activeOverNum = fullOvers + 1;
+      const prefix = isSuperOver ? `Super Over #${superOverNumber}` : `Current Over (Over ${activeOverNum})`;
+      document.getElementById('currentOverTitle').textContent = `${prefix} • ${bowler.name}`;
+      document.getElementById('currentOverSum').textContent = getCurrentOverSum();
+
+      const container = document.getElementById('thisOverTimeline');
+      container.innerHTML = '';
+
+      if (currentOverDeliveries.length === 0) {
+        container.innerHTML = '<span style="font-size: 0.8rem; color: #64748b;">Ready for delivery...</span>';
+        return;
+      }
+
+      currentOverDeliveries.forEach(item => {
+        container.appendChild(createBadgeElement(item));
+      });
+    }
+
+    function renderOverHistory() {
+      const list = document.getElementById('overHistoryList');
+      list.innerHTML = '';
+
+      const totalCompleted = completedOvers.length;
+      document.getElementById('totalOversLogged').textContent =
+        `${totalCompleted} Completed ${totalCompleted === 1 ? 'Over' : 'Overs'}`;
+
+      if (completedOvers.length === 0 && currentOverDeliveries.length === 0) {
+        list.innerHTML = `
+          <div style="font-size: 0.8rem; color: #64748b; text-align: center; padding: 10px;">
+            Every over's ball-by-ball breakdown and total sum will appear here live.
+          </div>`;
+        return;
+      }
+
+      if (currentOverDeliveries.length > 0) {
+        const activeOverNum = completedOvers.length + 1;
+        const liveCard = document.createElement('div');
+        liveCard.className = 'over-record-card';
+        liveCard.style.borderColor = isSuperOver ? '#db2777' : '#2563eb';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'over-record-top';
+        const overLabel = isSuperOver ? `Super Over #${superOverNumber} (Live)` : `Over ${activeOverNum} (In Progress)`;
+        topRow.innerHTML = `
+          <div>
+            <span class="over-record-num" style="color:#38bdf8;">${overLabel}</span>
+            <span class="over-record-bowler">• ${bowler.name}</span>
+          </div>
+          <span class="over-record-sum">Sum: ${getCurrentOverSum()} Runs (Total: ${runs}/${wickets})</span>
+        `;
+
+        const ballsRow = document.createElement('div');
+        ballsRow.className = 'balls-timeline';
+        currentOverDeliveries.forEach(d => ballsRow.appendChild(createBadgeElement(d)));
+
+        liveCard.appendChild(topRow);
+        liveCard.appendChild(ballsRow);
+        list.appendChild(liveCard);
+      }
+
+      [...completedOvers].reverse().forEach(ov => {
+        const card = document.createElement('div');
+        card.className = 'over-record-card';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'over-record-top';
+        topRow.innerHTML = `
+          <div>
+            <span class="over-record-num">Over ${ov.overNum}</span>
+            <span class="over-record-bowler">• ${ov.bowlerName}</span>
+          </div>
+          <span class="over-record-sum">Sum: ${ov.overRuns} Runs (Score: ${ov.scoreAfter})</span>
+        `;
+
+        const ballsRow = document.createElement('div');
+        ballsRow.className = 'balls-timeline';
+        ov.deliveries.forEach(d => ballsRow.appendChild(createBadgeElement(d)));
+
+        card.appendChild(topRow);
+        card.appendChild(ballsRow);
+        list.appendChild(card);
+      });
+    }
+
+    function renderFullScorecard() {
+      const batBody = document.getElementById('fullBattingBody');
+      batBody.innerHTML = '';
+
+      const allBatsmenRows = [
+        ...dismissedBatsmen.map(b => ({ ...b, isOut: true, isStriker: false })),
+        { ...batsman1, isOut: false, isStriker: isBat1Striker, howOut: 'not out' },
+        { ...batsman2, isOut: false, isStriker: !isBat1Striker, howOut: 'not out' }
+      ];
+
+      allBatsmenRows.forEach(b => {
+        const sr = b.balls > 0 ? ((b.runs / b.balls) * 100).toFixed(1) : "0.0";
+        const tr = document.createElement('tr');
+        const star = (!b.isOut && b.isStriker) ? '<span style="color:#38bdf8;font-weight:800;">*</span>' : '';
+        const nameStyle = b.isOut ? 'color:#94a3b8;' : 'color:#f8fafc;font-weight:700;';
+        tr.innerHTML = `
+          <td>
+            <span style="${nameStyle}">${b.name} ${star}</span>
+            <span class="status-sub">${b.howOut}</span>
+          </td>
+          <td style="font-weight:700;color:#38bdf8;">${b.runs}</td>
+          <td>${b.balls}</td>
+          <td>${b.fours}</td>
+          <td>${b.sixes}</td>
+          <td>${sr}</td>
+        `;
+        batBody.appendChild(tr);
+      });
+
+      const bowlBody = document.getElementById('fullBowlingBody');
+      bowlBody.innerHTML = '';
+
+      Object.values(bowlersMap).forEach(bw => {
+        const fOv = Math.floor(bw.legalBalls / 6);
+        const rBl = bw.legalBalls % 6;
+        const decOv = fOv + (rBl / 6);
+        const econ = decOv > 0 ? (bw.runsConceded / decOv).toFixed(1) : "0.0";
+        const isCurrent = bw.name === bowler.name;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="${isCurrent ? 'color:#38bdf8;font-weight:700;' : 'color:#e2e8f0;'}">
+            ${bw.name} ${isCurrent ? '•' : ''}
+          </td>
+          <td>${fOv}.${rBl}</td>
+          <td>${bw.runsConceded}</td>
+          <td style="font-weight:700;color:#f8fafc;">${bw.wickets}</td>
+          <td>${econ}</td>
+        `;
+        bowlBody.appendChild(tr);
+      });
+    }
+
+    function saveState() {
+      syncActiveBowlerToRoster();
+      historyStack.push(JSON.parse(JSON.stringify({
+        team1, team2, maxOvers, regulationMaxOvers,
+        isSuperOver, superOverNumber, soBatFirstTeam, soBatSecondTeam, regulationHistoryNotes,
+        currentInnings, target, runs, wickets, legalBalls, extrasTotal, isFreeHit,
+        innings1Summary, innings1OversRecord,
+        batsman1, batsman2, isBat1Striker, dismissedBatsmen,
+        bowler, bowlersMap,
+        currentOverDeliveries, completedOvers
+      })));
+    }
+
+    function checkInningsLimit() {
+      const maxWkts = getMaxWickets();
+      if (legalBalls >= maxOvers * 6) {
+        showToast(isSuperOver ? "Super Over (6 balls) completed! Switch innings or finish." : "Max overs reached! End innings or reset.");
+        return true;
+      }
+      if (wickets >= maxWkts) {
+        showToast(isSuperOver ? "2 Wickets down! Super Over innings ends!" : "All 10 wickets down! End innings.");
+        return true;
+      }
+      if (currentInnings === 2 && target !== null && runs >= target) {
+        showToast(`${getActiveBattingTeam()} has chased the target!`);
+        return true;
+      }
+      return false;
+    }
+
+    function archiveCompletedOverIfNeeded() {
+      const maxWkts = getMaxWickets();
+      const isOverComplete = legalBalls > 0 && legalBalls % 6 === 0;
+      const isSuperOverAllOut = isSuperOver && wickets >= maxWkts;
+
+      if (isOverComplete || isSuperOverAllOut) {
+        const overNum = completedOvers.length + 1;
+        const overSum = getCurrentOverSum();
+        completedOvers.push({
+          overNum: overNum,
+          bowlerName: bowler.name,
+          deliveries: [...currentOverDeliveries],
+          overRuns: overSum,
+          scoreAfter: `${runs}/${wickets}`
+        });
+        currentOverDeliveries = [];
+        if (isOverComplete) {
+          isBat1Striker = !isBat1Striker;
+        }
+        if (isSuperOverAllOut && !isOverComplete) {
+          showToast(`2nd Wicket Fallen! Super Over innings closed at ${runs}/${wickets}.`);
+        } else {
+          showToast(`Over ${overNum} completed! (${overSum} runs)`);
+        }
+      }
+    }
+
+    // 1. Standard Legal Delivery
+    function recordBall(runsScored, label) {
+      closeDrawer();
+      if (checkInningsLimit()) return;
+
+      saveState();
+
+      runs += runsScored;
+      legalBalls += 1;
+
+      const wasFreeHit = isFreeHit;
+      const badgeLabel = wasFreeHit ? `FH(${label})` : label;
+      if (isFreeHit) isFreeHit = false;
+
+      currentOverDeliveries.push({
+        label: badgeLabel,
+        runsAdded: runsScored,
+        isFreeHitBall: wasFreeHit
+      });
+
+      const activeBat = isBat1Striker ? batsman1 : batsman2;
+      activeBat.runs += runsScored;
+      activeBat.balls += 1;
+      if (runsScored === 4) activeBat.fours += 1;
+      if (runsScored === 6) activeBat.sixes += 1;
+
+      bowler.legalBalls += 1;
+      bowler.runsConceded += runsScored;
+
+      if (runsScored % 2 !== 0) {
+        isBat1Striker = !isBat1Striker;
+      }
+
+      archiveCompletedOverIfNeeded();
+      updateDisplay();
+    }
+
+    // 2. Inline Drawer for No-Ball (NB + Bat Runs)
+    function openNoBallDrawer() {
+      if (checkInningsLimit()) return;
+      const drawer = document.getElementById('inlineDrawer');
+      drawer.style.display = 'block';
+      drawer.innerHTML = `
+        <div class="drawer-title">
+          <span>No-Ball (+1 Penalty) — Select Bat Runs Hit:</span>
+          <button onclick="closeDrawer()" style="padding:2px 8px; background:#334155; color:#fff; font-size:0.75rem;">✕</button>
+        </div>
+        <div class="drawer-grid">
+          <button class="btn-run" onclick="confirmNoBall(0)">NB Only (+1)</button>
+          <button class="btn-run" onclick="confirmNoBall(1)">NB + 1 Run (2)</button>
+          <button class="btn-run" onclick="confirmNoBall(2)">NB + 2 Runs (3)</button>
+          <button class="btn-run" onclick="confirmNoBall(3)">NB + 3 Runs (4)</button>
+          <button class="btn-boundary" onclick="confirmNoBall(4)">NB + 4 Boundary (5)</button>
+          <button class="btn-six" onclick="confirmNoBall(6)">NB + 6 Six (7)</button>
+        </div>
+      `;
+    }
+
+    function confirmNoBall(batRuns) {
+      closeDrawer();
+      saveState();
+
+      const totalRunsFromBall = 1 + batRuns;
+      runs += totalRunsFromBall;
+      extrasTotal += 1;
+
+      const activeBat = isBat1Striker ? batsman1 : batsman2;
+      activeBat.runs += batRuns;
+      activeBat.balls += 1;
+      if (batRuns === 4) activeBat.fours += 1;
+      if (batRuns === 6) activeBat.sixes += 1;
+
+      bowler.runsConceded += totalRunsFromBall;
+
+      const badgeLabel = batRuns > 0 ? `NB+${batRuns}` : 'NB';
+      currentOverDeliveries.push({
+        label: badgeLabel,
+        runsAdded: totalRunsFromBall,
+        isFreeHitBall: isFreeHit
+      });
+
+      if (batRuns % 2 !== 0) {
+        isBat1Striker = !isBat1Striker;
+      }
+
+      isFreeHit = true;
+      showToast(`No-Ball (+${totalRunsFromBall} runs) → ⚡ FREE HIT NEXT BALL!`);
+      updateDisplay();
+    }
+
+    // 3. Inline Drawer for Wide (WD + Extra Byes)
+    function openWideDrawer() {
+      if (checkInningsLimit()) return;
+      const drawer = document.getElementById('inlineDrawer');
+      drawer.style.display = 'block';
+      drawer.innerHTML = `
+        <div class="drawer-title">
+          <span>Wide Ball (+1 Penalty) — Any Additional Runs?</span>
+          <button onclick="closeDrawer()" style="padding:2px 8px; background:#334155; color:#fff; font-size:0.75rem;">✕</button>
+        </div>
+        <div class="drawer-grid">
+          <button class="btn-extra" onclick="confirmWide(0)">Wide Only (+1)</button>
+          <button class="btn-extra" onclick="confirmWide(1)">WD + 1 Run (2)</button>
+          <button class="btn-extra" onclick="confirmWide(2)">WD + 2 Runs (3)</button>
+          <button class="btn-extra" onclick="confirmWide(3)">WD + 3 Runs (4)</button>
+          <button class="btn-boundary" onclick="confirmWide(4)">WD + 4 Boundary (5)</button>
+        </div>
+      `;
+    }
+
+    function confirmWide(extraRuns) {
+      closeDrawer();
+      saveState();
+
+      const totalWideRuns = 1 + extraRuns;
+      runs += totalWideRuns;
+      extrasTotal += totalWideRuns;
+      bowler.runsConceded += totalWideRuns;
+
+      const badgeLabel = extraRuns > 0 ? `WD+${extraRuns}` : 'WD';
+      currentOverDeliveries.push({
+        label: badgeLabel,
+        runsAdded: totalWideRuns,
+        isFreeHitBall: isFreeHit
+      });
+
+      if (extraRuns % 2 !== 0) {
+        isBat1Striker = !isBat1Striker;
+      }
+
+      updateDisplay();
+    }
+
+    // 4. Inline Drawer for Byes / Leg-Byes
+    function openByesDrawer() {
+      if (checkInningsLimit()) return;
+      const drawer = document.getElementById('inlineDrawer');
+      drawer.style.display = 'block';
+      drawer.innerHTML = `
+        <div class="drawer-title">
+          <span>Select Byes / Leg-Byes (Legal Ball, 0 Bat Runs):</span>
+          <button onclick="closeDrawer()" style="padding:2px 8px; background:#334155; color:#fff; font-size:0.75rem;">✕</button>
+        </div>
+        <div class="drawer-grid">
+          <button class="btn-byes" onclick="confirmByes(1, 'B')">1 Bye</button>
+          <button class="btn-byes" onclick="confirmByes(2, 'B')">2 Byes</button>
+          <button class="btn-byes" onclick="confirmByes(3, 'B')">3 Byes</button>
+          <button class="btn-byes" onclick="confirmByes(4, 'B')">4 Byes</button>
+          <button class="btn-byes" onclick="confirmByes(1, 'LB')">1 Leg-Bye</button>
+          <button class="btn-byes" onclick="confirmByes(2, 'LB')">2 Leg-Byes</button>
+        </div>
+      `;
+    }
+
+    function confirmByes(byeRuns, prefix) {
+      closeDrawer();
+      saveState();
+
+      runs += byeRuns;
+      extrasTotal += byeRuns;
+      legalBalls += 1;
+
+      const activeBat = isBat1Striker ? batsman1 : batsman2;
+      activeBat.balls += 1;
+      bowler.legalBalls += 1;
+
+      const wasFreeHit = isFreeHit;
+      const rawLabel = `${prefix}${byeRuns}`;
+      const badgeLabel = wasFreeHit ? `FH(${rawLabel})` : rawLabel;
+      if (isFreeHit) isFreeHit = false;
+
+      currentOverDeliveries.push({
+        label: badgeLabel,
+        runsAdded: byeRuns,
+        isFreeHitBall: wasFreeHit
+      });
+
+      if (byeRuns % 2 !== 0) {
+        isBat1Striker = !isBat1Striker;
+      }
+
+      archiveCompletedOverIfNeeded();
+      updateDisplay();
+    }
+
+    // 5. Inline Drawer for Wicket (with Free Hit & Super Over 2-Wicket Rule Check)
+    function openWicketDrawer() {
+      if (checkInningsLimit()) return;
+      const drawer = document.getElementById('inlineDrawer');
+      drawer.style.display = 'block';
+
+      const maxWkts = getMaxWickets();
+      const willEndInnings = (wickets + 1) >= maxWkts;
+      const nextNum = wickets + 3;
+
+      if (isFreeHit) {
+        drawer.innerHTML = `
+          <div class="drawer-title" style="color:#f59e0b;">
+            <span>⚡ FREE HIT: Only Run Out Allowed!</span>
+            <button onclick="closeDrawer()" style="padding:2px 8px; background:#334155; color:#fff; font-size:0.75rem;">✕</button>
+          </div>
+          <div style="font-size:0.8rem; color:#cbd5e1; margin-bottom:8px;">
+            Batsman cannot be out Bowled, Caught, LBW, or Stumped on a Free Hit.
+            ${willEndInnings ? '<b style="color:#f43f5e;">(2nd Super Over Wicket — This will close the innings!)</b>' : 'If Run Out, enter incoming batsman:'}
+          </div>
+          <div class="drawer-input-row">
+            <input type="text" id="nextBatInput" value="Batsman ${nextNum}" style="${willEndInnings ? 'display:none;' : ''}" placeholder="Next batsman name">
+            <button class="btn-wicket" style="width:100%; margin:0; padding:8px 14px;" onclick="confirmWicket(true)">Confirm Run Out</button>
+          </div>
+        `;
+      } else {
+        drawer.innerHTML = `
+          <div class="drawer-title" style="color:#ef4444;">
+            <span>${willEndInnings && isSuperOver ? '2nd Super Over Wicket (Innings All Out!)' : 'Wicket Fallen! Enter Incoming Batsman:'}</span>
+            <button onclick="closeDrawer()" style="padding:2px 8px; background:#334155; color:#fff; font-size:0.75rem;">✕</button>
+          </div>
+          <div class="drawer-input-row">
+            <input type="text" id="nextBatInput" value="Batsman ${nextNum}" style="${willEndInnings ? 'display:none;' : ''}" placeholder="Next batsman name">
+            <button class="btn-wicket" style="width:100%; margin:0; padding:8px 14px;" onclick="confirmWicket(false)">Confirm Wicket</button>
+          </div>
+        `;
+      }
+    }
+
+    function confirmWicket(isRunOutOnFreeHit) {
+      const inputEl = document.getElementById('nextBatInput');
+      const nextName = (inputEl && inputEl.value.trim()) ? inputEl.value.trim() : `Batsman ${wickets + 3}`;
+      closeDrawer();
+      saveState();
+
+      wickets += 1;
+      legalBalls += 1;
+      bowler.legalBalls += 1;
+      if (!isRunOutOnFreeHit) {
+        bowler.wickets += 1;
+      }
+
+      const activeBat = isBat1Striker ? batsman1 : batsman2;
+      activeBat.balls += 1;
+      dismissedBatsmen.push({
+        ...activeBat,
+        howOut: isRunOutOnFreeHit ? 'run out' : `b ${bowler.name}`
+      });
+
+      const wasFreeHit = isFreeHit;
+      const badgeLabel = wasFreeHit ? 'FH(RO)' : 'W';
+      if (isFreeHit) isFreeHit = false;
+
+      currentOverDeliveries.push({
+        label: badgeLabel,
+        runsAdded: 0,
+        isFreeHitBall: wasFreeHit
+      });
+
+      const maxWkts = getMaxWickets();
+      if (wickets < maxWkts) {
+        if (isBat1Striker) {
+          batsman1 = { name: nextName, runs: 0, balls: 0, fours: 0, sixes: 0 };
+        } else {
+          batsman2 = { name: nextName, runs: 0, balls: 0, fours: 0, sixes: 0 };
+        }
+      }
+
+      archiveCompletedOverIfNeeded();
+      updateDisplay();
+    }
+
+    // 6. Super Over Setup & Official Rules Drawer
+    function openSuperOverDrawer() {
+      const drawer = document.getElementById('inlineDrawer');
+      drawer.style.display = 'block';
+
+      // Official ICC Rule: Team that batted 2nd in previous match/SO bats 1st in Super Over
+      const defaultFirst = isSuperOver ? soBatSecondTeam : team2;
+      const defaultSecond = isSuperOver ? soBatFirstTeam : team1;
+      const nextSoNum = superOverNumber + 1;
+
+      drawer.innerHTML = `
+        <div class="drawer-title" style="color:#f472b6;">
+          <span>🔥 Start Super Over #${nextSoNum} (Official Rules)</span>
+          <button onclick="closeDrawer()" style="padding:2px 8px; background:#334155; color:#fff; font-size:0.75rem;">✕</button>
+        </div>
+        <div style="font-size:0.78rem; color:#cbd5e1; margin-bottom:8px; line-height:1.4;">
+          • <b>1 Over (6 legal balls)</b> per team.<br>
+          • <b>Max 2 Wickets</b> per team (2 wickets down = Innings ends).<br>
+          • <b>Official Batting Order</b>: Team that batted 2nd (${defaultFirst}) bats 1st in the Super Over.
+        </div>
+        <div class="drawer-input-row">
+          <button class="btn-super-over" style="flex:1; padding:10px;" onclick="startSuperOver('${defaultFirst}', '${defaultSecond}')">
+            Bat 1st: ${defaultFirst} (Official)
+          </button>
+          <button class="btn-ctrl" style="flex:1; padding:10px;" onclick="startSuperOver('${defaultSecond}', '${defaultFirst}')">
+            Bat 1st: ${defaultSecond}
+          </button>
+        </div>
+      `;
+    }
+
+    function startSuperOver(batFirst, batSecond) {
+      closeDrawer();
+      saveState();
+
+      const fOv = Math.floor(legalBalls / 6);
+      const rBl = legalBalls % 6;
+      if (!isSuperOver && (runs > 0 || legalBalls > 0 || innings1Summary)) {
+        const reg2 = `${getActiveBattingTeam()}: ${runs}/${wickets} (${fOv}.${rBl} ov)`;
+        regulationHistoryNotes.push(`Regulation Match: ${innings1Summary || team1} vs ${reg2}`);
+      } else if (isSuperOver) {
+        const so2 = `${getActiveBattingTeam()}: ${runs}/${wickets} (${fOv}.${rBl} ov)`;
+        regulationHistoryNotes.push(`Super Over #${superOverNumber}: ${innings1Summary} vs ${so2}`);
+      }
+
+      isSuperOver = true;
+      superOverNumber += 1;
+      soBatFirstTeam = batFirst;
+      soBatSecondTeam = batSecond;
+      maxOvers = 1; // Strictly 1 Over in Super Over
+
+      currentInnings = 1;
+      innings1Summary = null;
+      innings1OversRecord = [];
+      target = null;
+      runs = 0;
+      wickets = 0;
+      legalBalls = 0;
+      extrasTotal = 0;
+      isFreeHit = false;
+
+      batsman1 = { name: `${batFirst} Bat 1`, runs: 0, balls: 0, fours: 0, sixes: 0 };
+      batsman2 = { name: `${batFirst} Bat 2`, runs: 0, balls: 0, fours: 0, sixes: 0 };
+      isBat1Striker = true;
+      dismissedBatsmen = [];
+
+      bowler = { name: `${batSecond} Bowler`, legalBalls: 0, runsConceded: 0, wickets: 0 };
+      bowlersMap = {};
+
+      currentOverDeliveries = [];
+      completedOvers = [];
+
+      showToast(`🔥 Super Over #${superOverNumber} Live! ${batFirst} batting first.`);
+      updateDisplay();
+    }
+
+    // Rename Player Inline
+    function openRenameDrawer(type) {
+      const drawer = document.getElementById('inlineDrawer');
+      drawer.style.display = 'block';
+      const currentVal = type === 'bat1' ? batsman1.name : (type === 'bat2' ? batsman2.name : bowler.name);
+      const label = type === 'bat1' ? 'Batsman 1' : (type === 'bat2' ? 'Batsman 2' : 'Active Bowler');
+
+      drawer.innerHTML = `
+        <div class="drawer-title">
+          <span>Update ${label} Name:</span>
+          <button onclick="closeDrawer()" style="padding:2px 8px; background:#334155; color:#fff; font-size:0.75rem;">✕</button>
+        </div>
+        <div class="drawer-input-row">
+          <input type="text" id="renameInput" value="${currentVal}">
+          <button class="btn-boundary" style="padding:8px 14px;" onclick="confirmRename('${type}')">Save</button>
+        </div>
+      `;
+    }
+
+    function confirmRename(type) {
+      const val = document.getElementById('renameInput').value.trim();
+      closeDrawer();
+      if (!val) return;
+      if (type === 'bat1') batsman1.name = val;
+      else if (type === 'bat2') batsman2.name = val;
+      else if (type === 'bowler') {
+        if (val !== bowler.name) {
+          switchActiveBowler(val);
+        }
+      }
+      updateDisplay();
+    }
+
+    // Settings Inline Drawer
+    function openSettingsDrawer() {
+      const drawer = document.getElementById('inlineDrawer');
+      drawer.style.display = 'block';
+      drawer.innerHTML = `
+        <div class="drawer-title">
+          <span>Match Settings (Teams & Overs):</span>
+          <button onclick="closeDrawer()" style="padding:2px 8px; background:#334155; color:#fff; font-size:0.75rem;">✕</button>
+        </div>
+        <div class="drawer-input-row">
+          <input type="text" id="setTeam1" value="${team1}" placeholder="Team 1 Name">
+          <input type="text" id="setTeam2" value="${team2}" placeholder="Team 2 Name">
+        </div>
+        <div class="drawer-input-row">
+          <input type="number" id="setMaxOvers" value="${regulationMaxOvers}" placeholder="Max Overs">
+          <button class="btn-boundary" style="padding:8px 16px;" onclick="saveSettings()">Apply</button>
+        </div>
+      `;
+    }
+
+    function saveSettings() {
+      const t1 = document.getElementById('setTeam1').value.trim();
+      const t2 = document.getElementById('setTeam2').value.trim();
+      const mo = parseInt(document.getElementById('setMaxOvers').value, 10);
+      if (t1) team1 = t1;
+      if (t2) team2 = t2;
+      if (!isNaN(mo) && mo > 0) {
+        regulationMaxOvers = mo;
+        if (!isSuperOver) maxOvers = mo;
+      }
+      closeDrawer();
+      showToast("Match settings saved!");
+      updateDisplay();
+    }
+
+    // Switch Innings Inline Drawer
+    function openSwitchInningsDrawer() {
+      if (currentInnings === 2) {
+        if (target !== null && runs === target - 1) {
+          openSuperOverDrawer();
+          return;
+        }
+        showToast("Innings completed! Use Super Over, WhatsApp Share, or Reset.");
+        return;
+      }
+      const drawer = document.getElementById('inlineDrawer');
+      drawer.style.display = 'block';
+      const labelPrefix = isSuperOver ? `End Super Over #${superOverNumber} 1st Bat` : `End 1st Innings`;
+      drawer.innerHTML = `
+        <div class="drawer-title">
+          <span>${labelPrefix} at ${runs}/${wickets}? (Target: ${runs + 1})</span>
+          <button onclick="closeDrawer()" style="padding:2px 8px; background:#334155; color:#fff; font-size:0.75rem;">✕</button>
+        </div>
+        <div class="drawer-input-row">
+          <button class="btn-ctrl-primary" style="flex:1; padding:10px;" onclick="confirmSwitchInnings()">Start Chase (Target: ${runs + 1})</button>
+          <button class="btn-ctrl" style="flex:1; padding:10px;" onclick="closeDrawer()">Cancel</button>
+        </div>
+      `;
+    }
+
+    function confirmSwitchInnings() {
+      closeDrawer();
+      saveState();
+
+      if (currentOverDeliveries.length > 0) {
+        completedOvers.push({
+          overNum: completedOvers.length + 1,
+          bowlerName: bowler.name,
+          deliveries: [...currentOverDeliveries],
+          overRuns: getCurrentOverSum(),
+          scoreAfter: `${runs}/${wickets}`
+        });
+      }
+
+      const batTeam1 = getActiveBattingTeam();
+      target = runs + 1;
+      const fullOvers = Math.floor(legalBalls / 6);
+      const remBalls = legalBalls % 6;
+      innings1Summary = `${batTeam1}: ${runs}/${wickets} (${fullOvers}.${remBalls} ov)`;
+      innings1OversRecord = [...completedOvers];
+
+      currentInnings = 2;
+      runs = 0;
+      wickets = 0;
+      legalBalls = 0;
+      extrasTotal = 0;
+      isFreeHit = false;
+
+      const batTeam2 = getActiveBattingTeam();
+      const bowlTeam2 = getActiveBowlingTeam();
+      batsman1 = { name: `${batTeam2} Bat 1`, runs: 0, balls: 0, fours: 0, sixes: 0 };
+      batsman2 = { name: `${batTeam2} Bat 2`, runs: 0, balls: 0, fours: 0, sixes: 0 };
+      isBat1Striker = true;
+      dismissedBatsmen = [];
+      bowler = { name: `${bowlTeam2} Bowler 1`, legalBalls: 0, runsConceded: 0, wickets: 0 };
+      bowlersMap = {};
+      currentOverDeliveries = [];
+      completedOvers = [];
+      showToast(`Chase Started! Target for ${batTeam2}: ${target}`);
+      updateDisplay();
+    }
+
+    // Reset Inline Drawer
+    function openResetDrawer() {
+      const drawer = document.getElementById('inlineDrawer');
+      drawer.style.display = 'block';
+      drawer.innerHTML = `
+        <div class="drawer-title" style="color:#ef4444;">
+          <span>Reset Entire Match Scoreboard?</span>
+          <button onclick="closeDrawer()" style="padding:2px 8px; background:#334155; color:#fff; font-size:0.75rem;">✕</button>
+        </div>
+        <div class="drawer-input-row">
+          <button class="btn-wicket" style="flex:1; margin:0; padding:10px;" onclick="confirmReset()">Yes, Reset to 0</button>
+          <button class="btn-ctrl" style="flex:1; padding:10px;" onclick="closeDrawer()">Cancel</button>
+        </div>
+      `;
+    }
+
+    function confirmReset() {
+      closeDrawer();
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {
+        // Ignore storage error
+      }
+      isSuperOver = false;
+      superOverNumber = 0;
+      maxOvers = regulationMaxOvers;
+      regulationHistoryNotes = [];
+      currentInnings = 1;
+      innings1Summary = null;
+      innings1OversRecord = [];
+      target = null;
+      runs = 0;
+      wickets = 0;
+      legalBalls = 0;
+      extrasTotal = 0;
+      isFreeHit = false;
+      batsman1 = { name: "Virat", runs: 0, balls: 0, fours: 0, sixes: 0 };
+      batsman2 = { name: "Rohit", runs: 0, balls: 0, fours: 0, sixes: 0 };
+      isBat1Striker = true;
+      dismissedBatsmen = [];
+      bowler = { name: "Bumrah", legalBalls: 0, runsConceded: 0, wickets: 0 };
+      bowlersMap = {};
+      currentOverDeliveries = [];
+      completedOvers = [];
+      historyStack = [];
+      updateDisplay();
+      showToast("Match reset to 0!");
+    }
+
+    function rotateStrikeManual() {
+      saveState();
+      isBat1Striker = !isBat1Striker;
+      updateDisplay();
+    }
+
+    function undoLastBall() {
+      closeDrawer();
+      if (historyStack.length === 0) {
+        showToast("Nothing to undo!");
+        return;
+      }
+
+      const prev = historyStack.pop();
+      team1 = prev.team1;
+      team2 = prev.team2;
+      maxOvers = prev.maxOvers;
+      regulationMaxOvers = prev.regulationMaxOvers || 20;
+      isSuperOver = prev.isSuperOver || false;
+      superOverNumber = prev.superOverNumber || 0;
+      soBatFirstTeam = prev.soBatFirstTeam || "";
+      soBatSecondTeam = prev.soBatSecondTeam || "";
+      regulationHistoryNotes = prev.regulationHistoryNotes || [];
+      currentInnings = prev.currentInnings;
+      target = prev.target;
+      runs = prev.runs;
+      wickets = prev.wickets;
+      legalBalls = prev.legalBalls;
+      extrasTotal = prev.extrasTotal || 0;
+      isFreeHit = prev.isFreeHit || false;
+      innings1Summary = prev.innings1Summary;
+      innings1OversRecord = prev.innings1OversRecord || [];
+      batsman1 = prev.batsman1;
+      batsman2 = prev.batsman2;
+      isBat1Striker = prev.isBat1Striker;
+      dismissedBatsmen = prev.dismissedBatsmen || [];
+      bowler = prev.bowler;
+      bowlersMap = prev.bowlersMap || {};
+      currentOverDeliveries = prev.currentOverDeliveries || [];
+      completedOvers = prev.completedOvers || [];
+
+      showToast("Last action undone!");
+      updateDisplay();
+    }
+
+    function copyTextSafe(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast("Full scorecard & Super Over records copied for WhatsApp!");
+        }).catch(() => {
+          fallbackCopy(text);
+        });
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast("Full scorecard copied for WhatsApp!");
+      } catch (e) {
+        showToast("Unable to auto-copy in this browser view.");
+      }
+    }
+
+    function shareMatchSummary() {
+      syncActiveBowlerToRoster();
+      const fullOvers = Math.floor(legalBalls / 6);
+      const remBalls = legalBalls % 6;
+      const currentBattingTeam = getActiveBattingTeam();
+
+      let summary = `🏏 *CRICKET MATCH SCORECARD*\n`;
+      summary += `*${team1}* vs *${team2}* ${isSuperOver ? `(🔥 SUPER OVER #${superOverNumber})` : `(${maxOvers} Overs)`}\n\n`;
+
+      if (regulationHistoryNotes.length > 0) {
+        regulationHistoryNotes.forEach(note => {
+          summary += `📌 ${note}\n`;
+        });
+        summary += `\n`;
+      }
+
+      if (innings1Summary) {
+        summary += `🔹 *${isSuperOver ? 'SO 1st Bat' : '1st Innings'}*: ${innings1Summary}\n`;
+      }
+
+      summary += `🔹 *Current Score*: *${currentBattingTeam}* ${runs}/${wickets} (${fullOvers}.${remBalls} ov)\n`;
+      
+      const oversBowledDecimal = fullOvers + (remBalls / 6);
+      const crr = oversBowledDecimal > 0 ? (runs / oversBowledDecimal).toFixed(2) : "0.00";
+      summary += `⚡ CRR: ${crr} | Extras: ${extrasTotal}\n\n`;
+
+      summary += `*Batting Scorecard:*\n`;
+      dismissedBatsmen.forEach(b => {
+        summary += `• ${b.name} (${b.howOut}): ${b.runs} (${b.balls}b, 4x${b.fours}, 6x${b.sixes})\n`;
+      });
+      summary += `• ${isBat1Striker ? '*' : ''}${batsman1.name} (not out): ${batsman1.runs} (${batsman1.balls}b, 4x${batsman1.fours}, 6x${batsman1.sixes})\n`;
+      summary += `• ${!isBat1Striker ? '*' : ''}${batsman2.name} (not out): ${batsman2.runs} (${batsman2.balls}b, 4x${batsman2.fours}, 6x${batsman2.sixes})\n\n`;
+
+      summary += `*Bowling Scorecard:*\n`;
+      Object.values(bowlersMap).forEach(bw => {
+        const fOv = Math.floor(bw.legalBalls / 6);
+        const rBl = bw.legalBalls % 6;
+        const decOv = fOv + (rBl / 6);
+        const econ = decOv > 0 ? (bw.runsConceded / decOv).toFixed(1) : "0.0";
+        summary += `• ${bw.name}: ${fOv}.${rBl} ov, ${bw.runsConceded} r, ${bw.wickets} w (Econ: ${econ})\n`;
+      });
+
+      summary += `\n*Over-by-Over Record:*\n`;
+      completedOvers.forEach(ov => {
+        const ballsStr = ov.deliveries.map(d => d.label).join(' ');
+        summary += `• Over ${ov.overNum} (${ov.bowlerName}): [ ${ballsStr} ] = ${ov.overRuns} runs (${ov.scoreAfter})\n`;
+      });
+      if (currentOverDeliveries.length > 0) {
+        const ballsStr = currentOverDeliveries.map(d => d.label).join(' ');
+        summary += `• Over ${completedOvers.length + 1} (${bowler.name}): [ ${ballsStr} ] = ${getCurrentOverSum()} runs\n`;
+      }
+
+      copyTextSafe(summary);
+    }
+
+    // Startup: Load saved game or initialize fresh
+    loadFromLocalStorage();
+    updateDisplay();
+  </script>
+</body>
+</html>

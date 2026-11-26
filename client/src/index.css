@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #101418;
+    color: #F5F7FA;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+  
+  .font-mono-numbers {
+    font-family: 'JetBrains Mono', monospace;
+  }
+}
+
+/* Custom Glassmorphism & Liquid Glass Styles */
+.glass-panel {
+  background: rgba(23, 30, 36, 0.7);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
+.glass-panel-hover {
+  transition: all 0.25s ease-in-out;
+}
+.glass-panel-hover:hover {
+  border-color: rgba(0, 214, 143, 0.4);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 36px 0 rgba(0, 214, 143, 0.15);
+}
+
+.glass-input {
+  background: rgba(16, 20, 24, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #F5F7FA;
+  transition: all 0.2s ease;
+}
+.glass-input:focus {
+  border-color: #00D68F;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(0, 214, 143, 0.2);
+}
+
+/* Badges for deliveries */
+.badge-dot { background-color: #1e293b; color: #94a3b8; }
+.badge-run { background-color: #0f172a; color: #f8fafc; border: 1px solid #334155; }
+.badge-four { background-color: #1e3a8a; color: #60a5fa; font-weight: 800; border: 1px solid #2563eb; }
+.badge-six { background-color: #581c87; color: #c084fc; font-weight: 800; border: 1px solid #7c3aed; }
+.badge-wicket { background-color: #7f1d1d; color: #f87171; font-weight: 900; border: 1px solid #ef4444; }
+.badge-extra { background-color: #78350f; color: #fbbf24; font-weight: 800; border: 1px solid #d97706; }
+.badge-fh { box-shadow: 0 0 8px #f59e0b; border: 1px solid #f59e0b; }
+
+/* Custom Glow */
+.emerald-glow {
+  text-shadow: 0 0 12px rgba(0, 214, 143, 0.5);
+}
+
+.lime-glow {
+  box-shadow: 0 0 20px rgba(184, 255, 90, 0.35);
+}
+
+/* Pulse animation */
+@keyframes softPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.85; transform: scale(1.02); }
+}
+
+.animate-soft-pulse {
+  animation: softPulse 2s infinite ease-in-out;
+}
