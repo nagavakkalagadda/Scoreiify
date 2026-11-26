@@ -26,8 +26,25 @@ export default function ScoreboardHome() {
   const [searchParams, setSearchParams] = useSearchParams();
   const codeParam = searchParams.get('m');
 
-  // Match State
-  const [matchCode, setMatchCode] = useState(codeParam || '');
+  // Match State with immediate 6-character unique ID
+  const [matchCode, setMatchCode] = useState(() => {
+    if (codeParam && codeParam.trim().length === 6) return codeParam.trim().toUpperCase();
+    const saved = localStorage.getItem('SCOREIFY_2_ACTIVE_MATCH');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.matchCode && parsed.matchCode.length === 6 && parsed.matchCode !== 'MATCH') {
+          return parsed.matchCode;
+        }
+      } catch (e) {}
+    }
+    const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+    let code = '';
+    for (let i = 0; i < 6; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return code;
+  });
   const [matchId, setMatchId] = useState(null);
   const [team1, setTeam1] = useState('Team 1');
   const [team2, setTeam2] = useState('Team 2');
@@ -137,7 +154,18 @@ export default function ScoreboardHome() {
     };
   }, []);
 
+  // Generate 6-char alphanumeric code (no confusing characters 0, O, 1, I)
+  const generateClientCode = () => {
+    const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+    let code = '';
+    for (let i = 0; i < 6; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return code;
+  };
+
   const createNewCleanMatch = async (t1 = 'Team 1', t2 = 'Team 2', overs = 20) => {
+    const fallbackCode = generateClientCode();
     try {
       const res = await api.post('/matches', {
         title: `${t1} vs ${t2}`,
@@ -152,8 +180,9 @@ export default function ScoreboardHome() {
       });
 
       const m = res.data.match;
-      setMatchCode(m.matchCode);
-      setMatchId(m.id);
+      const finalCode = m.matchCode || fallbackCode;
+      setMatchCode(finalCode);
+      setMatchId(m.id || finalCode);
       setTeam1(t1);
       setTeam2(t2);
       setMaxOvers(overs);
@@ -177,14 +206,43 @@ export default function ScoreboardHome() {
       setDismissedBatsmen([]);
       setInnings1Data(null);
       setInnings2Data(null);
-      setScorecardView('CURRENT');
-      setSearchParams({ m: m.matchCode });
+      setScorecardView('BOTH');
+      setSearchParams({ m: finalCode });
 
-      joinMatchRoom(m.matchCode);
-      saveStateLocally(m.matchCode);
-      showToast(`New Match Initialized: ${m.matchCode}`);
+      joinMatchRoom(finalCode);
+      saveStateLocally(finalCode);
+      showToast(`New Match Initialized: ${finalCode}`);
     } catch (err) {
-      console.error('Failed to create match:', err);
+      console.warn('Backend unavailable, initializing client-side match with code:', fallbackCode);
+      setMatchCode(fallbackCode);
+      setMatchId(fallbackCode);
+      setTeam1(t1);
+      setTeam2(t2);
+      setMaxOvers(overs);
+      setRuns(0);
+      setWickets(0);
+      setLegalBalls(0);
+      setExtrasTotal(0);
+      setCurrentInnings(1);
+      setTarget(null);
+      setIsFreeHit(false);
+      setIsSuperOver(false);
+      setSuperOverNumber(0);
+      setBat1({ name: 'Striker', runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
+      setBat2({ name: 'Non-Striker', runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
+      setIsBat1Striker(true);
+      const initBowler = { name: 'Bowler', legalBalls: 0, runsConceded: 0, wickets: 0 };
+      setBowler(initBowler);
+      setBowlersMap({ Bowler: initBowler });
+      setCurrentOverDeliveries([]);
+      setCompletedOvers([]);
+      setDismissedBatsmen([]);
+      setInnings1Data(null);
+      setInnings2Data(null);
+      setScorecardView('BOTH');
+      setSearchParams({ m: fallbackCode });
+      saveStateLocally(fallbackCode);
+      showToast(`New Match Initialized: ${fallbackCode}`);
     }
   };
 
@@ -1056,36 +1114,37 @@ export default function ScoreboardHome() {
             {/* Innings Toggle Buttons */}
             <div className="flex items-center gap-1 bg-[#131c2e] p-1 rounded-lg border border-[#334155] text-[10px] font-bold">
               <button
-                onClick={() => setScorecardView('CURRENT')}
-                className={`px-2 py-1 rounded transition-colors ${scorecardView === 'CURRENT' ? 'bg-[#00D68F] text-black font-black' : 'text-gray-400 hover:text-white'}`}
+                onClick={() => setScorecardView('INN1')}
+                className={`px-2 py-1 rounded transition-colors ${scorecardView === 'INN1' ? 'bg-[#00D68F] text-black font-black' : 'text-gray-400 hover:text-white'}`}
               >
-                Current
+                1st Inn
               </button>
-              {innings1Data && (
-                <button
-                  onClick={() => setScorecardView('INN1')}
-                  className={`px-2 py-1 rounded transition-colors ${scorecardView === 'INN1' ? 'bg-[#00D68F] text-black font-black' : 'text-gray-400 hover:text-white'}`}
-                >
-                  1st Inn
-                </button>
-              )}
-              {innings1Data && (
-                <button
-                  onClick={() => setScorecardView('BOTH')}
-                  className={`px-2 py-1 rounded transition-colors ${scorecardView === 'BOTH' ? 'bg-[#38bdf8] text-black font-black' : 'text-gray-400 hover:text-white'}`}
-                >
-                  Both Innings
-                </button>
-              )}
+              <button
+                onClick={() => setScorecardView('INN2')}
+                className={`px-2 py-1 rounded transition-colors ${scorecardView === 'INN2' ? 'bg-[#00D68F] text-black font-black' : 'text-gray-400 hover:text-white'}`}
+              >
+                2nd Inn
+              </button>
+              <button
+                onClick={() => setScorecardView('BOTH')}
+                className={`px-2 py-1 rounded transition-colors ${scorecardView === 'BOTH' ? 'bg-[#38bdf8] text-black font-black' : 'text-gray-400 hover:text-white'}`}
+              >
+                Both Innings
+              </button>
             </div>
           </div>
 
-          {/* VIEW 1: 1st Innings Scorecard (shown if INN1 or BOTH) */}
-          {(scorecardView === 'INN1' || scorecardView === 'BOTH') && innings1Data && (
+          {/* VIEW 1: 1st Innings Scorecard */}
+          {(scorecardView === 'INN1' || scorecardView === 'BOTH') && (
             <div className="mb-6 p-2.5 rounded-lg bg-[#0f172a] border border-[#1e293b] space-y-2">
               <div className="flex justify-between items-center text-xs font-black text-[#38bdf8] border-b border-[#334155] pb-1">
-                <span>1ST INNINGS: {innings1Data.teamName}</span>
-                <span>{innings1Data.runs}/{innings1Data.wickets} ({Math.floor(innings1Data.legalBalls / 6)}.{innings1Data.legalBalls % 6} ov)</span>
+                <span>1ST INNINGS: {currentInnings === 1 ? currentBattingTeam : (innings1Data?.teamName || team1)}</span>
+                <span>
+                  {currentInnings === 1
+                    ? `${runs}/${wickets} (${Math.floor(legalBalls / 6)}.${legalBalls % 6} ov)`
+                    : `${innings1Data?.runs || 0}/${innings1Data?.wickets || 0} (${Math.floor((innings1Data?.legalBalls || 0) / 6)}.${(innings1Data?.legalBalls || 0) % 6} ov)`
+                  }
+                </span>
               </div>
 
               {/* Batting 1 */}
@@ -1102,17 +1161,51 @@ export default function ScoreboardHome() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#1e293b] font-mono text-gray-200">
-                  {innings1Data.battingCard?.map((b, idx) => (
-                    <tr key={idx}>
-                      <td className="text-left py-1.5 font-sans font-bold text-white">{b.name}</td>
-                      <td className="text-left py-1.5 font-sans text-gray-400 text-[10px]">{b.howOut || 'not out'}</td>
-                      <td>{b.runs}</td>
-                      <td className="text-gray-400">{b.balls}</td>
-                      <td className="text-gray-400">{b.fours || 0}</td>
-                      <td className="text-gray-400">{b.sixes || 0}</td>
-                      <td className="text-[#38bdf8]">{b.balls > 0 ? ((b.runs / b.balls) * 100).toFixed(1) : '0.0'}</td>
-                    </tr>
-                  ))}
+                  {currentInnings === 1 ? (
+                    <>
+                      <tr className="font-bold text-white">
+                        <td className="text-left py-1.5 font-sans">{bat1.name} {isBat1Striker ? '*' : ''}</td>
+                        <td className="text-left py-1.5 font-sans text-[#00D68F] text-[10px]">batting</td>
+                        <td>{bat1.runs}</td>
+                        <td className="text-gray-400">{bat1.balls}</td>
+                        <td className="text-gray-400">{bat1.fours}</td>
+                        <td className="text-gray-400">{bat1.sixes}</td>
+                        <td className="text-[#38bdf8]">{bat1.balls > 0 ? ((bat1.runs / bat1.balls) * 100).toFixed(1) : '0.0'}</td>
+                      </tr>
+                      <tr className="font-bold text-white">
+                        <td className="text-left py-1.5 font-sans">{bat2.name} {!isBat1Striker ? '*' : ''}</td>
+                        <td className="text-left py-1.5 font-sans text-[#00D68F] text-[10px]">batting</td>
+                        <td>{bat2.runs}</td>
+                        <td className="text-gray-400">{bat2.balls}</td>
+                        <td className="text-gray-400">{bat2.fours}</td>
+                        <td className="text-gray-400">{bat2.sixes}</td>
+                        <td className="text-[#38bdf8]">{bat2.balls > 0 ? ((bat2.runs / bat2.balls) * 100).toFixed(1) : '0.0'}</td>
+                      </tr>
+                      {dismissedBatsmen.map((db, idx) => (
+                        <tr key={idx} className="text-gray-400">
+                          <td className="text-left py-1 font-sans">{db.name}</td>
+                          <td className="text-left py-1 font-sans text-red-400 text-[10px]">{db.howOut || 'out'}</td>
+                          <td>{db.runs}</td>
+                          <td>{db.balls}</td>
+                          <td>{db.fours || 0}</td>
+                          <td>{db.sixes || 0}</td>
+                          <td>{db.balls > 0 ? ((db.runs / db.balls) * 100).toFixed(1) : '0.0'}</td>
+                        </tr>
+                      ))}
+                    </>
+                  ) : (
+                    innings1Data?.battingCard?.map((b, idx) => (
+                      <tr key={idx}>
+                        <td className="text-left py-1.5 font-sans font-bold text-white">{b.name}</td>
+                        <td className="text-left py-1.5 font-sans text-gray-400 text-[10px]">{b.howOut || 'not out'}</td>
+                        <td>{b.runs}</td>
+                        <td className="text-gray-400">{b.balls}</td>
+                        <td className="text-gray-400">{b.fours || 0}</td>
+                        <td className="text-gray-400">{b.sixes || 0}</td>
+                        <td className="text-[#38bdf8]">{b.balls > 0 ? ((b.runs / b.balls) * 100).toFixed(1) : '0.0'}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
 
@@ -1128,99 +1221,129 @@ export default function ScoreboardHome() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#1e293b] font-mono text-gray-200">
-                  {innings1Data.bowlingCard?.map((bw, idx) => (
-                    <tr key={idx}>
-                      <td className="text-left py-1.5 font-sans font-bold text-white">{bw.name}</td>
-                      <td>{Math.floor(bw.legalBalls / 6)}.{bw.legalBalls % 6}</td>
-                      <td>{bw.runsConceded}</td>
-                      <td className="text-[#38bdf8] font-bold">{bw.wickets}</td>
-                      <td>{bw.legalBalls > 0 ? ((bw.runsConceded / bw.legalBalls) * 6).toFixed(2) : '0.00'}</td>
-                    </tr>
-                  ))}
+                  {currentInnings === 1 ? (
+                    currentInningsBowlers.map((bw, idx) => (
+                      <tr key={idx}>
+                        <td className="text-left py-1.5 font-sans font-bold text-white">
+                          {bw.name} {bw.name === bowler.name ? '(current)' : ''}
+                        </td>
+                        <td>{Math.floor(bw.legalBalls / 6)}.{bw.legalBalls % 6}</td>
+                        <td>{bw.runsConceded}</td>
+                        <td className="text-[#38bdf8] font-bold">{bw.wickets}</td>
+                        <td>{bw.legalBalls > 0 ? ((bw.runsConceded / bw.legalBalls) * 6).toFixed(2) : '0.00'}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    innings1Data?.bowlingCard?.map((bw, idx) => (
+                      <tr key={idx}>
+                        <td className="text-left py-1.5 font-sans font-bold text-white">{bw.name}</td>
+                        <td>{Math.floor(bw.legalBalls / 6)}.{bw.legalBalls % 6}</td>
+                        <td>{bw.runsConceded}</td>
+                        <td className="text-[#38bdf8] font-bold">{bw.wickets}</td>
+                        <td>{bw.legalBalls > 0 ? ((bw.runsConceded / bw.legalBalls) * 6).toFixed(2) : '0.00'}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
           )}
 
-          {/* VIEW 2: Current Innings / 2nd Innings Scorecard */}
-          {(scorecardView === 'CURRENT' || scorecardView === 'BOTH' || (scorecardView === 'INN2' && currentInnings === 2)) && (
-            <div className="space-y-2">
+          {/* VIEW 2: 2nd Innings Scorecard */}
+          {(scorecardView === 'INN2' || scorecardView === 'BOTH') && (
+            <div className="p-2.5 rounded-lg bg-[#0f172a] border border-[#1e293b] space-y-2">
               <div className="flex justify-between items-center text-xs font-black text-[#00D68F] border-b border-[#334155] pb-1">
-                <span>{currentInnings === 2 ? `2ND INNINGS: ${currentBattingTeam}` : `1ST INNINGS: ${currentBattingTeam}`}</span>
-                <span>{runs}/{wickets} ({Math.floor(legalBalls / 6)}.{legalBalls % 6} ov)</span>
+                <span>2ND INNINGS: {currentInnings === 2 ? currentBattingTeam : currentBowlingTeam}</span>
+                <span>
+                  {currentInnings === 2
+                    ? `${runs}/${wickets} (${Math.floor(legalBalls / 6)}.{legalBalls % 6} ov)`
+                    : (target ? `Target: ${target} runs` : 'Yet to Bat')
+                  }
+                </span>
               </div>
 
-              {/* Current Batting Table */}
-              <table className="w-full text-xs text-right mb-3">
-                <thead>
-                  <tr className="text-gray-400 text-[10px] uppercase border-b border-[#334155]">
-                    <th className="text-left py-1">Batter</th>
-                    <th className="py-1">Status</th>
-                    <th className="py-1">R</th>
-                    <th className="py-1">B</th>
-                    <th className="py-1">4s</th>
-                    <th className="py-1">6s</th>
-                    <th className="py-1">SR</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#131c2e] font-mono text-gray-200">
-                  <tr className="font-bold text-white">
-                    <td className="text-left py-1.5 font-sans">{bat1.name} {isBat1Striker ? '*' : ''}</td>
-                    <td className="text-left py-1.5 font-sans text-[#00D68F] text-[10px]">batting</td>
-                    <td>{bat1.runs}</td>
-                    <td className="text-gray-400">{bat1.balls}</td>
-                    <td className="text-gray-400">{bat1.fours}</td>
-                    <td className="text-gray-400">{bat1.sixes}</td>
-                    <td className="text-[#38bdf8]">{bat1.balls > 0 ? ((bat1.runs / bat1.balls) * 100).toFixed(1) : '0.0'}</td>
-                  </tr>
-                  <tr className="font-bold text-white">
-                    <td className="text-left py-1.5 font-sans">{bat2.name} {!isBat1Striker ? '*' : ''}</td>
-                    <td className="text-left py-1.5 font-sans text-[#00D68F] text-[10px]">batting</td>
-                    <td>{bat2.runs}</td>
-                    <td className="text-gray-400">{bat2.balls}</td>
-                    <td className="text-gray-400">{bat2.fours}</td>
-                    <td className="text-gray-400">{bat2.sixes}</td>
-                    <td className="text-[#38bdf8]">{bat2.balls > 0 ? ((bat2.runs / bat2.balls) * 100).toFixed(1) : '0.0'}</td>
-                  </tr>
-                  {dismissedBatsmen.map((db, idx) => (
-                    <tr key={idx} className="text-gray-400">
-                      <td className="text-left py-1 font-sans">{db.name}</td>
-                      <td className="text-left py-1 font-sans text-red-400 text-[10px]">{db.howOut || 'out'}</td>
-                      <td>{db.runs}</td>
-                      <td>{db.balls}</td>
-                      <td>{db.fours || 0}</td>
-                      <td>{db.sixes || 0}</td>
-                      <td>{db.balls > 0 ? ((db.runs / db.balls) * 100).toFixed(1) : '0.0'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {currentInnings === 2 ? (
+                <>
+                  {/* Current Batting Table (2nd Innings) */}
+                  <table className="w-full text-xs text-right mb-3">
+                    <thead>
+                      <tr className="text-gray-400 text-[10px] uppercase border-b border-[#334155]">
+                        <th className="text-left py-1">Batter</th>
+                        <th className="py-1">Status</th>
+                        <th className="py-1">R</th>
+                        <th className="py-1">B</th>
+                        <th className="py-1">4s</th>
+                        <th className="py-1">6s</th>
+                        <th className="py-1">SR</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#131c2e] font-mono text-gray-200">
+                      <tr className="font-bold text-white">
+                        <td className="text-left py-1.5 font-sans">{bat1.name} {isBat1Striker ? '*' : ''}</td>
+                        <td className="text-left py-1.5 font-sans text-[#00D68F] text-[10px]">batting</td>
+                        <td>{bat1.runs}</td>
+                        <td className="text-gray-400">{bat1.balls}</td>
+                        <td className="text-gray-400">{bat1.fours}</td>
+                        <td className="text-gray-400">{bat1.sixes}</td>
+                        <td className="text-[#38bdf8]">{bat1.balls > 0 ? ((bat1.runs / bat1.balls) * 100).toFixed(1) : '0.0'}</td>
+                      </tr>
+                      <tr className="font-bold text-white">
+                        <td className="text-left py-1.5 font-sans">{bat2.name} {!isBat1Striker ? '*' : ''}</td>
+                        <td className="text-left py-1.5 font-sans text-[#00D68F] text-[10px]">batting</td>
+                        <td>{bat2.runs}</td>
+                        <td className="text-gray-400">{bat2.balls}</td>
+                        <td className="text-gray-400">{bat2.fours}</td>
+                        <td className="text-gray-400">{bat2.sixes}</td>
+                        <td className="text-[#38bdf8]">{bat2.balls > 0 ? ((bat2.runs / bat2.balls) * 100).toFixed(1) : '0.0'}</td>
+                      </tr>
+                      {dismissedBatsmen.map((db, idx) => (
+                        <tr key={idx} className="text-gray-400">
+                          <td className="text-left py-1 font-sans">{db.name}</td>
+                          <td className="text-left py-1 font-sans text-red-400 text-[10px]">{db.howOut || 'out'}</td>
+                          <td>{db.runs}</td>
+                          <td>{db.balls}</td>
+                          <td>{db.fours || 0}</td>
+                          <td>{db.sixes || 0}</td>
+                          <td>{db.balls > 0 ? ((db.runs / db.balls) * 100).toFixed(1) : '0.0'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
 
-              {/* Current Bowling Table */}
-              <table className="w-full text-xs text-right">
-                <thead>
-                  <tr className="text-gray-400 text-[10px] uppercase border-b border-[#334155]">
-                    <th className="text-left py-1">Bowler</th>
-                    <th className="py-1">O</th>
-                    <th className="py-1">R</th>
-                    <th className="py-1">W</th>
-                    <th className="py-1">Econ</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#131c2e] font-mono text-gray-200">
-                  {currentInningsBowlers.map((bw, idx) => (
-                    <tr key={idx}>
-                      <td className="text-left py-1.5 font-sans font-bold text-white">
-                        {bw.name} {bw.name === bowler.name ? '(current)' : ''}
-                      </td>
-                      <td>{Math.floor(bw.legalBalls / 6)}.{bw.legalBalls % 6}</td>
-                      <td>{bw.runsConceded}</td>
-                      <td className="text-[#38bdf8] font-bold">{bw.wickets}</td>
-                      <td>{bw.legalBalls > 0 ? ((bw.runsConceded / bw.legalBalls) * 6).toFixed(2) : '0.00'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                  {/* Current Bowling Table (2nd Innings) */}
+                  <table className="w-full text-xs text-right">
+                    <thead>
+                      <tr className="text-gray-400 text-[10px] uppercase border-b border-[#334155]">
+                        <th className="text-left py-1">Bowler</th>
+                        <th className="py-1">O</th>
+                        <th className="py-1">R</th>
+                        <th className="py-1">W</th>
+                        <th className="py-1">Econ</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#131c2e] font-mono text-gray-200">
+                      {currentInningsBowlers.map((bw, idx) => (
+                        <tr key={idx}>
+                          <td className="text-left py-1.5 font-sans font-bold text-white">
+                            {bw.name} {bw.name === bowler.name ? '(current)' : ''}
+                          </td>
+                          <td>{Math.floor(bw.legalBalls / 6)}.{bw.legalBalls % 6}</td>
+                          <td>{bw.runsConceded}</td>
+                          <td className="text-[#38bdf8] font-bold">{bw.wickets}</td>
+                          <td>{bw.legalBalls > 0 ? ((bw.runsConceded / bw.legalBalls) * 6).toFixed(2) : '0.00'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
+              ) : (
+                <div className="py-6 text-center text-xs text-gray-400 bg-[#0b1120] rounded-lg border border-[#1e293b]">
+                  <p className="font-bold text-gray-300 mb-1">2nd Innings Lineup: {currentBowlingTeam}</p>
+                  <p className="text-[11px] text-gray-500">
+                    Batting lineup will activate once 1st Innings is completed or target is posted.
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
