@@ -17,12 +17,12 @@ export default function BallBadge({ badge, isFreeHit, size = 'md' }) {
   const sizeClasses = size === 'sm'
     ? 'w-6 h-6 text-[10px]'
     : size === 'lg'
-    ? 'w-10 h-10 text-sm'
-    : 'w-8 h-8 text-xs';
+    ? 'w-9 h-9 text-xs'
+    : 'w-7 h-7 text-xs';
 
   return (
     <div
-      className={`rounded-full flex items-center justify-center font-bold tracking-tight shadow-sm select-none ${sizeClasses} ${colorClasses} ${isFH ? 'badge-fh' : ''}`}
+      className={`rounded-full flex items-center justify-center font-mono font-medium select-none ${sizeClasses} ${colorClasses} ${isFH ? 'badge-fh' : ''}`}
       title={isFH ? `Free Hit Ball: ${label}` : label}
     >
       {label}

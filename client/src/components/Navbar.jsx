@@ -18,21 +18,19 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-[#090d16] border-b border-[#1e293b] px-3 sm:px-6 py-2.5">
+    <header className="sticky top-0 z-50 bg-[#07080d] border-b border-white/[0.08] px-4 sm:px-6 py-2.5">
       <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
         {/* Brand */}
         <Link to="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#00D68F] to-[#38bdf8] flex items-center justify-center font-black text-black text-xs">
-            SI
+          <div className="w-7 h-7 rounded-lg bg-[#11141c] border border-white/[0.08] flex items-center justify-center font-mono font-medium text-white text-xs">
+            S
           </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-black text-base tracking-tight text-white">SCOREIIFY</span>
-              <span className="flex items-center gap-1 text-[9px] uppercase font-black bg-red-600 text-white px-2 py-0.5 rounded-full shadow-sm">
-                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                LIVE
-              </span>
-            </div>
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-sm tracking-tight text-white">SCOREIIFY</span>
+            <span className="flex items-center gap-1 text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded border border-emerald-500/20">
+              <span className="w-1 h-1 rounded-full bg-emerald-400" />
+              Live
+            </span>
           </div>
         </Link>
 
@@ -42,16 +40,16 @@ export default function Navbar() {
             type="text"
             value={quickCode}
             onChange={(e) => setQuickCode(e.target.value.toUpperCase().slice(0, 6))}
-            placeholder="6-CHAR MATCH ID"
+            placeholder="6-char ID"
             maxLength={6}
-            className="w-36 sm:w-44 px-3 py-1.5 text-xs font-mono font-bold tracking-widest bg-[#131c2e] border border-[#334155] rounded-l-lg focus:border-[#00D68F] text-center text-white placeholder-gray-500 uppercase focus:outline-none"
+            className="w-32 sm:w-40 px-2.5 py-1 text-xs font-mono tracking-wider bg-[#11141c] border border-white/[0.08] rounded-l-lg focus:border-emerald-500 text-center text-white placeholder-[#7a8296]/50 uppercase focus:outline-none"
           />
           <button
             type="submit"
             disabled={quickCode.length !== 6}
-            className="px-3 py-1.5 text-xs font-bold rounded-r-lg bg-[#00D68F] text-black hover:bg-[#38bdf8] transition-colors disabled:opacity-50"
+            className="px-3 py-1 text-xs font-medium rounded-r-lg bg-emerald-500 text-black hover:bg-emerald-600 transition-colors duration-150 disabled:opacity-40"
           >
-            WATCH
+            Watch
           </button>
         </form>
 

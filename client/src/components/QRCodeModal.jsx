@@ -27,7 +27,7 @@ export default function QRCodeModal({ matchCode, title, isOpen, onClose }) {
       ctx.drawImage(img, 0, 0);
       const pngFile = canvas.toDataURL('image/png');
       const downloadLink = document.createElement('a');
-      downloadLink.download = `Scoreify-Match-${matchCode}.png`;
+      downloadLink.download = `SCOREIIFY-Match-${matchCode}.png`;
       downloadLink.href = pngFile;
       downloadLink.click();
     };
@@ -35,26 +35,26 @@ export default function QRCodeModal({ matchCode, title, isOpen, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-      <div className="glass-panel border border-white/20 rounded-2xl max-w-sm w-full p-6 text-center relative shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
+      <div className="bg-[#11141c] border border-white/[0.08] rounded-2xl max-w-sm w-full p-6 text-center relative shadow-xl">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-gray-400 hover:text-white p-1 rounded-lg hover:bg-white/10"
+          className="absolute top-4 right-4 text-[#7a8296] hover:text-white p-1 rounded-lg"
         >
-          <X size={20} />
+          <X size={18} />
         </button>
 
-        <span className="text-[10px] font-black uppercase tracking-widest text-[#00D68F] bg-[#00D68F]/10 px-2 py-0.5 rounded border border-[#00D68F]/30">
-          SCAN & WATCH LIVE
+        <span className="text-[11px] font-mono text-[#a3a9b8] bg-[#1a1e28] px-2 py-0.5 rounded border border-white/[0.06]">
+          Match QR code
         </span>
 
-        <h3 className="text-xl font-black text-white mt-2 mb-1">{title || 'Cricket Match'}</h3>
-        <p className="text-xs text-gray-400 mb-6">
-          Share this unique QR code with spectators for instant zero-login match access.
+        <h3 className="text-base font-semibold text-white mt-3 mb-1">{title || 'Cricket Match'}</h3>
+        <p className="text-xs text-[#a3a9b8] mb-5">
+          Scan with a phone camera to watch live scores
         </p>
 
         {/* QR Code Container */}
-        <div className="bg-white p-4 rounded-xl inline-block shadow-lg mx-auto mb-4">
+        <div className="bg-white p-3 rounded-xl inline-block mx-auto mb-4">
           <QRCodeSVG
             id="match-qr-svg"
             value={matchUrl}
@@ -65,11 +65,11 @@ export default function QRCodeModal({ matchCode, title, isOpen, onClose }) {
         </div>
 
         {/* Match Code Display */}
-        <div className="bg-black/50 border border-white/10 rounded-xl p-3 mb-6">
-          <span className="text-[10px] text-gray-400 font-semibold block uppercase">
-            Official 6-Character Scoreify ID
+        <div className="bg-[#0b0d14] border border-white/[0.08] rounded-xl p-3 mb-5">
+          <span className="text-[11px] text-[#7a8296] font-mono block">
+            Match ID
           </span>
-          <span className="text-2xl font-mono font-black text-[#00D68F] tracking-widest">
+          <span className="text-xl font-mono text-emerald-400 tracking-wider">
             {matchCode}
           </span>
         </div>
@@ -78,17 +78,17 @@ export default function QRCodeModal({ matchCode, title, isOpen, onClose }) {
         <div className="flex gap-2">
           <button
             onClick={handleCopyLink}
-            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all border border-white/15"
+            className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#eef0f5] text-xs font-medium transition-colors duration-150 border border-white/[0.08]"
           >
-            {copied ? <Check size={14} className="text-[#00D68F]" /> : <Copy size={14} />}
-            {copied ? 'Copied!' : 'Copy Link'}
+            {copied ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+            {copied ? 'Copied' : 'Copy link'}
           </button>
           <button
             onClick={handleDownloadQR}
-            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#00D68F] hover:bg-[#B8FF5A] text-black text-xs font-black transition-all shadow-neon"
+            className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-black text-xs font-medium transition-colors duration-150"
           >
             <Download size={14} />
-            Download QR
+            <span>Save QR</span>
           </button>
         </div>
       </div>

@@ -4,70 +4,65 @@
 
 @layer base {
   body {
-    background-color: #101418;
-    color: #F5F7FA;
+    background-color: #0b0d14;
+    color: #eef0f5;
     font-family: 'Plus Jakarta Sans', sans-serif;
   }
   
   .font-mono-numbers {
     font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
   }
 }
 
-/* Custom Glassmorphism & Liquid Glass Styles */
-.glass-panel {
-  background: rgba(23, 30, 36, 0.7);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+/* Hairline borders & surfaces */
+.surface-card {
+  background-color: #11141c;
+  border: 1px solid rgba(238, 240, 245, 0.08);
 }
 
-.glass-panel-hover {
-  transition: all 0.25s ease-in-out;
-}
-.glass-panel-hover:hover {
-  border-color: rgba(0, 214, 143, 0.4);
-  transform: translateY(-2px);
-  box-shadow: 0 12px 36px 0 rgba(0, 214, 143, 0.15);
+.surface-raised {
+  background-color: #1a1e28;
+  border: 1px solid rgba(238, 240, 245, 0.08);
 }
 
-.glass-input {
-  background: rgba(16, 20, 24, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #F5F7FA;
-  transition: all 0.2s ease;
-}
-.glass-input:focus {
-  border-color: #00D68F;
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(0, 214, 143, 0.2);
+/* Delivery badges (refined, quiet, tabular) */
+.badge-dot {
+  background-color: #1a1e28;
+  color: #7a8296;
+  border: 1px solid rgba(238, 240, 245, 0.06);
 }
 
-/* Badges for deliveries */
-.badge-dot { background-color: #1e293b; color: #94a3b8; }
-.badge-run { background-color: #0f172a; color: #f8fafc; border: 1px solid #334155; }
-.badge-four { background-color: #1e3a8a; color: #60a5fa; font-weight: 800; border: 1px solid #2563eb; }
-.badge-six { background-color: #581c87; color: #c084fc; font-weight: 800; border: 1px solid #7c3aed; }
-.badge-wicket { background-color: #7f1d1d; color: #f87171; font-weight: 900; border: 1px solid #ef4444; }
-.badge-extra { background-color: #78350f; color: #fbbf24; font-weight: 800; border: 1px solid #d97706; }
-.badge-fh { box-shadow: 0 0 8px #f59e0b; border: 1px solid #f59e0b; }
-
-/* Custom Glow */
-.emerald-glow {
-  text-shadow: 0 0 12px rgba(0, 214, 143, 0.5);
+.badge-run {
+  background-color: #1a1e28;
+  color: #eef0f5;
+  border: 1px solid rgba(238, 240, 245, 0.12);
 }
 
-.lime-glow {
-  box-shadow: 0 0 20px rgba(184, 255, 90, 0.35);
+.badge-four {
+  background-color: #172554;
+  color: #93c5fd;
+  border: 1px solid rgba(59, 130, 246, 0.4);
 }
 
-/* Pulse animation */
-@keyframes softPulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.85; transform: scale(1.02); }
+.badge-six {
+  background-color: #2e1065;
+  color: #d8b4fe;
+  border: 1px solid rgba(168, 85, 247, 0.4);
 }
 
-.animate-soft-pulse {
-  animation: softPulse 2s infinite ease-in-out;
+.badge-wicket {
+  background-color: #450a0a;
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.badge-extra {
+  background-color: #451a03;
+  color: #fde68a;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.badge-fh {
+  outline: 1px solid #f59e0b;
 }
