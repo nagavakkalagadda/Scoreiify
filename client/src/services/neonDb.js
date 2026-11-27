@@ -51,7 +51,15 @@ export function purgeLocalDemoData() {
     const localDb = getLocalMatches();
     let modified = false;
     for (const [code, m] of Object.entries(localDb)) {
-      if (!m.matchCode || m.teamAName === 'Team 1' || m.teamBName === 'Team 2' || code === 'MATCH') {
+      const a = (m.teamAName || '').trim().toLowerCase();
+      const b = (m.teamBName || '').trim().toLowerCase();
+      const isDemo = !m.matchCode || code === 'MATCH' || code === 'QCTQFB' || code === 'VTTJ5A' ||
+        a === 'team 1' || b === 'team 2' ||
+        a === 'a' || b === 'b' ||
+        a.length <= 1 || b.length <= 1 ||
+        a === 'test' || b === 'test' ||
+        (a === 'two' && b === 'one');
+      if (isDemo) {
         delete localDb[code];
         modified = true;
       }
@@ -251,10 +259,23 @@ export async function fetchAllMatches() {
   // Purge any raw demo records from local storage
   purgeLocalDemoData();
 
+  // Helper validator to exclude dummy/demo test matches
+  const isValidMatch = (m) => {
+    if (!m || !m.matchCode) return false;
+    const a = (m.teamAName || '').trim().toLowerCase();
+    const b = (m.teamBName || '').trim().toLowerCase();
+    if (a.length <= 1 || b.length <= 1) return false;
+    if (a === 'team 1' || b === 'team 2') return false;
+    if (a === 'a' && b === 'b') return false;
+    if (a === 'two' && b === 'one') return false;
+    if (m.matchCode === 'QCTQFB' || m.matchCode === 'VTTJ5A' || m.matchCode === 'MATCH') return false;
+    return true;
+  };
+
   // 1. Load from local database first (genuine matches only)
   const localDb = getLocalMatches();
   Object.values(localDb).forEach(m => {
-    if (m.matchCode && m.teamAName && m.teamBName && m.teamAName !== 'Team 1' && m.teamBName !== 'Team 2') {
+    if (isValidMatch(m)) {
       matchesMap[m.matchCode] = m;
     }
   });
@@ -265,15 +286,17 @@ export async function fetchAllMatches() {
       const rows = await sqlClient.query(
         `SELECT "id", "matchCode", "title", "teamAName", "teamBName", "totalOvers", "status", "currentRuns", "currentWickets", "currentLegalBalls", "createdAt" 
          FROM "Match" 
-         WHERE "teamAName" != 'Team 1' AND "teamBName" != 'Team 2'
+         WHERE "teamAName" != 'Team 1' AND "teamBName" != 'Team 2' AND "matchCode" NOT IN ('QCTQFB', 'VTTJ5A', 'MATCH')
          ORDER BY "createdAt" DESC LIMIT 30`
       );
       if (rows && rows.length > 0) {
         rows.forEach(r => {
-          matchesMap[r.matchCode] = {
-            ...(matchesMap[r.matchCode] || {}),
-            ...r
-          };
+          if (isValidMatch(r)) {
+            matchesMap[r.matchCode] = {
+              ...(matchesMap[r.matchCode] || {}),
+              ...r
+            };
+          }
         });
       }
     } catch (e) {

@@ -1049,10 +1049,10 @@ export default function ScoreboardHome() {
             <button
               type="button"
               onClick={() => { setGatewayTab('WATCH'); setWatchCodeError(''); }}
-              className={`py-2 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 ${
+              className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-95 ${
                 gatewayTab === 'WATCH'
-                  ? 'bg-[#1a1e28] text-white border border-white/[0.08]'
-                  : 'text-[#7a8296] hover:text-[#eef0f5]'
+                  ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-black shadow-md shadow-emerald-500/20'
+                  : 'text-[#7a8296] hover:text-[#eef0f5] hover:bg-[#1a1e28]'
               }`}
             >
               <Eye size={14} />
@@ -1061,10 +1061,10 @@ export default function ScoreboardHome() {
             <button
               type="button"
               onClick={() => { setGatewayTab('NEW'); setWatchCodeError(''); }}
-              className={`py-2 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 ${
+              className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-95 ${
                 gatewayTab === 'NEW'
-                  ? 'bg-[#1a1e28] text-white border border-white/[0.08]'
-                  : 'text-[#7a8296] hover:text-[#eef0f5]'
+                  ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md shadow-blue-500/20'
+                  : 'text-[#7a8296] hover:text-[#eef0f5] hover:bg-[#1a1e28]'
               }`}
             >
               <Plus size={14} />
@@ -1108,9 +1108,9 @@ export default function ScoreboardHome() {
                 <button
                   type="submit"
                   disabled={gatewayWatchCode.trim().length !== 6}
-                  className={`w-full py-2.5 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 ${
+                  className={`w-full py-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-150 ${
                     gatewayWatchCode.trim().length === 6
-                      ? 'bg-emerald-500 hover:bg-emerald-600 text-black'
+                      ? 'bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-black shadow-lg shadow-emerald-500/25 active:scale-95'
                       : 'bg-[#1a1e28] text-[#7a8296] cursor-not-allowed'
                   }`}
                 >
@@ -1162,10 +1162,10 @@ export default function ScoreboardHome() {
                         type="button"
                         key={ov}
                         onClick={() => { setGatewayOvers(ov); setGatewayCustomOvers(''); }}
-                        className={`py-1.5 rounded-lg text-xs font-mono transition-colors duration-150 ${
+                        className={`py-1.5 rounded-lg text-xs font-mono transition-all duration-150 active:scale-95 ${
                           gatewayOvers === ov && !gatewayCustomOvers
-                            ? 'bg-[#1a1e28] text-white border border-white/[0.16]'
-                            : 'bg-[#11141c] text-[#7a8296] hover:text-[#eef0f5] border border-white/[0.08]'
+                            ? 'bg-sky-500/20 text-sky-300 border border-sky-500/50 font-semibold shadow-sm shadow-sky-500/20'
+                            : 'bg-[#11141c] text-[#7a8296] hover:text-[#eef0f5] hover:bg-[#1a1e28] border border-white/[0.08]'
                         }`}
                       >
                         {ov} ov
@@ -1182,14 +1182,14 @@ export default function ScoreboardHome() {
                       if (Number(e.target.value) > 0) setGatewayOvers(Number(e.target.value));
                     }}
                     placeholder="Custom overs..."
-                    className="w-full bg-[#11141c] border border-white/[0.12] focus:border-emerald-500 rounded-lg py-1.5 px-3 text-xs text-white placeholder:text-[#7a8296]/50 focus:outline-none transition-colors duration-150"
+                    className="w-full bg-[#11141c] border border-white/[0.12] focus:border-sky-500 rounded-lg py-1.5 px-3 text-xs text-white placeholder:text-[#7a8296]/50 focus:outline-none transition-colors duration-150 font-mono"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isCreatingMatch}
-                  className="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-black font-medium text-xs flex items-center justify-center gap-1.5 transition-colors duration-150"
+                  className="w-full py-2.5 rounded-lg bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-blue-500/25 active:scale-95 transition-all duration-150"
                 >
                   <Play size={14} />
                   <span>{isCreatingMatch ? 'Creating match...' : 'Create match'}</span>
@@ -1223,39 +1223,39 @@ export default function ScoreboardHome() {
                     <div
                       key={idx}
                       onClick={() => handleSelectSavedMatch(m.matchCode)}
-                      className="p-3 rounded-lg bg-[#11141c] hover:bg-[#161a24] border border-white/[0.06] hover:border-white/[0.12] cursor-pointer transition-colors duration-150 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                      className="p-3 rounded-xl bg-[#11141c] hover:bg-[#161a24] border border-white/[0.06] hover:border-emerald-500/30 cursor-pointer transition-all duration-150 active:scale-[0.99] flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm hover:shadow-emerald-950/20"
                     >
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs font-medium text-white">
+                          <span className="text-xs font-semibold text-white">
                             {m.title || `${m.teamAName} vs ${m.teamBName}`}
                           </span>
-                          <span className="text-[10px] font-mono text-[#a3a9b8] bg-[#1a1e28] px-1.5 py-0.5 rounded border border-white/[0.06]">
+                          <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/40 px-1.5 py-0.5 rounded border border-emerald-500/30 font-semibold">
                             {m.matchCode}
                           </span>
-                          <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
+                          <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded border font-semibold ${
                             m.status === 'COMPLETED'
-                              ? 'text-purple-300 bg-purple-950/30 border-purple-800/40'
-                              : 'text-emerald-300 bg-emerald-950/30 border-emerald-800/40'
+                              ? 'text-purple-300 bg-purple-950/40 border-purple-500/40'
+                              : 'text-emerald-300 bg-emerald-950/40 border-emerald-500/40'
                           }`}>
                             {m.status === 'COMPLETED' ? 'Completed' : 'Live'}
                           </span>
                           {userIsCreator && (
-                            <span className="text-[10px] font-mono text-amber-300 bg-amber-950/30 px-1.5 py-0.5 rounded border border-amber-800/40">
+                            <span className="text-[10px] font-mono text-amber-300 bg-amber-950/40 px-1.5 py-0.5 rounded border border-amber-500/40 font-semibold">
                               Scorer
                             </span>
                           )}
                         </div>
                         <div className="text-[11px] text-[#7a8296] font-mono mt-1">
-                          {m.totalOvers || 20} ov • {m.currentRuns || 0}/{m.currentWickets || 0} ({Math.floor((m.currentLegalBalls || 0) / 6)}.{(m.currentLegalBalls || 0) % 6} ov)
+                          {m.totalOvers || 20} ov • <span className="text-white font-medium">{m.currentRuns || 0}/{m.currentWickets || 0}</span> ({Math.floor((m.currentLegalBalls || 0) / 6)}.{(m.currentLegalBalls || 0) % 6} ov)
                         </div>
                       </div>
                       <div className="flex items-center justify-end sm:justify-start shrink-0">
                         <button
-                          className={`px-2.5 py-1 rounded text-xs font-medium transition-colors duration-150 flex items-center gap-1 ${
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 flex items-center gap-1 active:scale-95 ${
                             userIsCreator
-                              ? 'bg-emerald-500 hover:bg-emerald-600 text-black'
-                              : 'bg-[#1a1e28] hover:bg-[#232836] text-[#eef0f5] border border-white/[0.08]'
+                              ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-black shadow-sm shadow-emerald-500/20'
+                              : 'bg-[#1a1e28] hover:bg-[#232836] text-sky-300 border border-sky-500/30'
                           }`}
                         >
                           {userIsCreator ? 'Continue scoring' : 'Watch live'}
@@ -1405,26 +1405,26 @@ export default function ScoreboardHome() {
           </div>
 
           {/* Main Scoreboard Display (The Moment) */}
-          <div className="bg-[#0b0d14] rounded-xl p-5 mb-3 border border-white/[0.08] text-center">
-            <div className="font-mono font-medium text-5xl text-white tracking-tight tabular-nums mb-1">
-              {runs} <span className="text-[#7a8296] font-normal">/</span> {wickets}
+          <div className="bg-[#0b0d14] rounded-xl p-5 mb-3 border border-white/[0.08] text-center shadow-inner relative overflow-hidden">
+            <div className="font-mono font-bold text-5xl text-[#00E599] drop-shadow-[0_0_24px_rgba(0,229,153,0.35)] tracking-tight tabular-nums mb-1">
+              {runs} <span className="text-[#7a8296] font-normal text-4xl">/</span> {wickets}
             </div>
             <div className="text-xs text-[#a3a9b8] font-mono mb-3">
               {Math.floor(legalBalls / 6)}.{legalBalls % 6} <span className="text-[#7a8296]">/ {isSuperOver ? 1 : maxOvers} ov</span>
             </div>
             <div className="flex items-center justify-center gap-6 text-xs font-mono text-[#a3a9b8] pt-2.5 border-t border-white/[0.06]">
               <div>
-                <span className="text-[#7a8296] mr-1">CRR</span>
-                <span className="text-white font-medium">{crr}</span>
+                <span className="text-[#7a8296] mr-1 font-sans">CRR</span>
+                <span className="text-cyan-400 font-semibold">{crr}</span>
               </div>
               {currentInnings === 2 && target && (
                 <div>
-                  <span className="text-[#7a8296] mr-1">RRR</span>
-                  <span className="text-amber-400 font-medium">{rrr}</span>
+                  <span className="text-[#7a8296] mr-1 font-sans">RRR</span>
+                  <span className="text-amber-400 font-semibold">{rrr}</span>
                 </div>
               )}
               <div>
-                <span className="text-[#7a8296] mr-1">Extras</span>
+                <span className="text-[#7a8296] mr-1 font-sans">Extras</span>
                 <span className="text-white font-medium">{extrasTotal}</span>
               </div>
             </div>
@@ -1449,7 +1449,7 @@ export default function ScoreboardHome() {
             {/* Batter 1 */}
             <div className="flex justify-between items-center py-1 border-b border-white/[0.06]">
               <div className="flex items-center gap-1.5">
-                <span className={`w-1.5 h-1.5 rounded-full bg-emerald-400 ${isBat1Striker ? 'opacity-100' : 'opacity-0'}`} />
+                <span className={`w-2 h-2 rounded-full bg-emerald-400 ${isBat1Striker ? 'opacity-100 shadow-[0_0_8px_#10b981] animate-pulse' : 'opacity-0'}`} />
                 <span
                   onClick={() => {
                     if (isSpectatorMode) return;
@@ -1476,7 +1476,7 @@ export default function ScoreboardHome() {
             {/* Batter 2 */}
             <div className="flex justify-between items-center py-1 border-b border-white/[0.06]">
               <div className="flex items-center gap-1.5">
-                <span className={`w-1.5 h-1.5 rounded-full bg-emerald-400 ${!isBat1Striker ? 'opacity-100' : 'opacity-0'}`} />
+                <span className={`w-2 h-2 rounded-full bg-emerald-400 ${!isBat1Striker ? 'opacity-100 shadow-[0_0_8px_#10b981] animate-pulse' : 'opacity-0'}`} />
                 <span
                   onClick={() => {
                     if (isSpectatorMode) return;
@@ -1774,14 +1774,14 @@ export default function ScoreboardHome() {
             <div className="grid grid-cols-3 gap-2">
               <button
                 onClick={handleWhatsAppShare}
-                className="py-2 px-3 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#eef0f5] border border-white/[0.08] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150"
+                className="py-2.5 px-3 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-all duration-150"
               >
                 <Share2 size={13} />
                 <span>Share</span>
               </button>
               <button
                 onClick={() => setIsQRModalOpen(true)}
-                className="py-2 px-3 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#eef0f5] border border-white/[0.08] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150"
+                className="py-2.5 px-3 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-all duration-150"
               >
                 <QrCode size={13} />
                 <span>Match QR</span>
@@ -1794,7 +1794,7 @@ export default function ScoreboardHome() {
                     showToast('Scorecard updated');
                   }
                 }}
-                className="py-2 px-3 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#eef0f5] border border-white/[0.08] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150"
+                className="py-2.5 px-3 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-all duration-150"
               >
                 <RefreshCw size={13} />
                 <span>Refresh</span>
@@ -1809,20 +1809,20 @@ export default function ScoreboardHome() {
                 <button
                   key={r}
                   onClick={() => recordDelivery({ runsBat: r })}
-                  className="py-2.5 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-white font-mono text-sm border border-white/[0.06] transition-colors duration-150"
+                  className="py-2.5 rounded-lg bg-[#1a1e28] hover:bg-[#232836] active:bg-[#2b3243] text-white font-mono text-sm font-semibold border border-white/[0.08] hover:border-white/20 active:scale-90 transition-all duration-100"
                 >
                   {r}
                 </button>
               ))}
               <button
                 onClick={() => recordDelivery({ runsBat: 4 })}
-                className="py-2.5 rounded-lg bg-[#172554] hover:bg-[#1e3a8a] text-[#93c5fd] font-mono text-sm border border-blue-500/30 transition-colors duration-150"
+                className="py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-mono text-sm font-bold shadow-[0_0_12px_rgba(59,130,246,0.35)] border border-blue-400/40 active:scale-90 transition-all duration-100"
               >
                 4
               </button>
               <button
                 onClick={() => recordDelivery({ runsBat: 6 })}
-                className="py-2.5 rounded-lg bg-[#2e1065] hover:bg-[#3b0764] text-[#d8b4fe] font-mono text-sm border border-purple-500/30 transition-colors duration-150"
+                className="py-2.5 rounded-lg bg-purple-600 hover:bg-purple-500 active:bg-purple-700 text-white font-mono text-sm font-bold shadow-[0_0_12px_rgba(168,85,247,0.35)] border border-purple-400/40 active:scale-90 transition-all duration-100"
               >
                 6
               </button>
@@ -1832,19 +1832,19 @@ export default function ScoreboardHome() {
             <div className="grid grid-cols-3 gap-1.5 mb-2">
               <button
                 onClick={() => setActiveDrawer(activeDrawer === 'NO_BALL' ? null : 'NO_BALL')}
-                className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#fde68a] font-medium text-xs border border-white/[0.06] transition-colors duration-150"
+                className="py-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-semibold text-xs border border-amber-500/30 hover:border-amber-400/50 active:scale-95 transition-all duration-150"
               >
                 No ball (NB)
               </button>
               <button
                 onClick={() => setActiveDrawer(activeDrawer === 'WIDE' ? null : 'WIDE')}
-                className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#fde68a] font-medium text-xs border border-white/[0.06] transition-colors duration-150"
+                className="py-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-semibold text-xs border border-amber-500/30 hover:border-amber-400/50 active:scale-95 transition-all duration-150"
               >
                 Wide (WD)
               </button>
               <button
                 onClick={() => setActiveDrawer(activeDrawer === 'BYES' ? null : 'BYES')}
-                className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#eef0f5] font-medium text-xs border border-white/[0.06] transition-colors duration-150"
+                className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#eef0f5] font-semibold text-xs border border-white/[0.08] hover:border-white/20 active:scale-95 transition-all duration-150"
               >
                 Byes / LB
               </button>
@@ -1901,20 +1901,20 @@ export default function ScoreboardHome() {
                   }
                 }
               }}
-              className="w-full py-2.5 mb-2 rounded-lg bg-[#7f1d1d] hover:bg-[#991b1b] text-red-100 font-medium text-xs border border-red-700/40 transition-colors duration-150"
+              className="w-full py-2.5 mb-2 rounded-lg bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 active:from-red-700 active:to-rose-800 text-white font-bold text-xs shadow-[0_0_16px_rgba(239,68,68,0.35)] border border-red-400/40 active:scale-95 transition-all duration-100 tracking-wide uppercase"
             >
               Wicket
             </button>
 
             {/* Control Buttons */}
             <div className="grid grid-cols-3 gap-1.5 mb-3 text-xs">
-              <button onClick={() => setIsBat1Striker(prev => !prev)} className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#a3a9b8] border border-white/[0.06] transition-colors duration-150">Swap strike</button>
-              <button onClick={handleUndo} className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#a3a9b8] border border-white/[0.06] transition-colors duration-150">Undo</button>
-              <button onClick={handleWhatsAppShare} className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#a3a9b8] border border-white/[0.06] transition-colors duration-150">Share</button>
-              <button onClick={handleSwitchInnings} className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-white border border-white/[0.08] transition-colors duration-150">{currentInnings === 1 ? 'End innings' : 'Finish match'}</button>
-              <button onClick={() => setActiveDrawer('SETTINGS')} className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#a3a9b8] border border-white/[0.06] transition-colors duration-150">Settings</button>
-              <button onClick={() => { if (window.confirm('Reset this match to zero?')) createNewCleanMatch(team1, team2, maxOvers); }} className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#a3a9b8] border border-white/[0.06] transition-colors duration-150">Reset</button>
-              <button onClick={handleStartSuperOver} className="col-span-3 py-2 rounded-lg bg-purple-950/40 hover:bg-purple-950/60 text-purple-200 border border-purple-800/40 font-medium transition-colors duration-150">Start super over</button>
+              <button onClick={() => setIsBat1Striker(prev => !prev)} className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#a3a9b8] hover:text-white border border-white/[0.06] active:scale-95 transition-all duration-100">Swap strike</button>
+              <button onClick={handleUndo} className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#a3a9b8] hover:text-white border border-white/[0.06] active:scale-95 transition-all duration-100">Undo</button>
+              <button onClick={handleWhatsAppShare} className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-emerald-400 border border-emerald-500/20 active:scale-95 transition-all duration-100">Share</button>
+              <button onClick={handleSwitchInnings} className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-sky-400 font-semibold border border-sky-500/20 active:scale-95 transition-all duration-100">{currentInnings === 1 ? 'End innings' : 'Finish match'}</button>
+              <button onClick={() => setActiveDrawer('SETTINGS')} className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#a3a9b8] hover:text-white border border-white/[0.06] active:scale-95 transition-all duration-100">Settings</button>
+              <button onClick={() => { if (window.confirm('Reset this match to zero?')) createNewCleanMatch(team1, team2, maxOvers); }} className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-red-400 border border-red-500/20 active:scale-95 transition-all duration-100">Reset</button>
+              <button onClick={handleStartSuperOver} className="col-span-3 py-2 rounded-lg bg-purple-950/40 hover:bg-purple-950/60 text-purple-200 border border-purple-800/40 font-semibold active:scale-95 transition-all duration-100">Start super over</button>
             </div>
           </>
         )}

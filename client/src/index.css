@@ -26,43 +26,58 @@
   border: 1px solid rgba(238, 240, 245, 0.08);
 }
 
-/* Delivery badges (refined, quiet, tabular) */
+/* Delivery badges (Vivid stadium cricket colors) */
 .badge-dot {
-  background-color: #1a1e28;
+  background-color: #161b26;
   color: #7a8296;
-  border: 1px solid rgba(238, 240, 245, 0.06);
+  border: 1px solid rgba(238, 240, 245, 0.08);
 }
 
 .badge-run {
-  background-color: #1a1e28;
+  background-color: #1a2233;
   color: #eef0f5;
-  border: 1px solid rgba(238, 240, 245, 0.12);
+  border: 1px solid rgba(238, 240, 245, 0.16);
 }
 
 .badge-four {
-  background-color: #172554;
+  background-color: #0f2759;
   color: #93c5fd;
-  border: 1px solid rgba(59, 130, 246, 0.4);
+  border: 1px solid #3b82f6;
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
 }
 
 .badge-six {
-  background-color: #2e1065;
-  color: #d8b4fe;
-  border: 1px solid rgba(168, 85, 247, 0.4);
+  background-color: #3b0764;
+  color: #e9d5ff;
+  border: 1px solid #a855f7;
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.35);
 }
 
 .badge-wicket {
-  background-color: #450a0a;
-  color: #fca5a5;
-  border: 1px solid rgba(239, 68, 68, 0.4);
+  background-color: #581010;
+  color: #fecaca;
+  border: 1px solid #ef4444;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.35);
 }
 
 .badge-extra {
   background-color: #451a03;
   color: #fde68a;
-  border: 1px solid rgba(245, 158, 11, 0.4);
+  border: 1px solid #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.3);
 }
 
 .badge-fh {
-  outline: 1px solid #f59e0b;
+  outline: 2px solid #f59e0b;
+}
+
+/* Tactile button micro-animations */
+.btn-interactive {
+  transition: all 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.btn-interactive:hover {
+  transform: translateY(-1px);
+}
+.btn-interactive:active {
+  transform: translateY(1px) scale(0.96);
 }
