@@ -1,4 +1,4 @@
-# 🏏 SCOREIIFY — Intelligent Cricket Scoring & Live Match Platform
+# 🏏 SCOREiiFY — Intelligent Cricket Scoring & Live Match Platform
 
 > **⚡ Broadcast-Grade Digital Cricket Platform for Scorers, Organizers, Players & Spectators**
 >
