@@ -8,10 +8,16 @@ export default function Footer() {
       <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#00D68F] to-[#38bdf8] flex items-center justify-center font-black text-black text-xs">
-            S2
+            SI
           </div>
           <div>
-            <span className="text-white font-extrabold text-sm tracking-tight">SCOREIFY 2.0</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-white font-extrabold text-sm tracking-tight">SCOREIIFY</span>
+              <span className="flex items-center gap-1 text-[9px] uppercase font-black bg-red-600 text-white px-1.5 py-0.2 rounded-full">
+                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                LIVE
+              </span>
+            </div>
             <p className="text-[11px] text-gray-500">Digital Cricket Scorer • ICC Super Over Edition</p>
           </div>
         </div>
@@ -23,7 +29,7 @@ export default function Footer() {
         </div>
 
         <p className="text-[11px] text-gray-500 flex items-center gap-1">
-          © 2026 SCOREIFY 2.0. Clean & Real-Time.
+          © 2026 SCOREIIFY. Clean & Real-Time.
         </p>
       </div>
     </footer>

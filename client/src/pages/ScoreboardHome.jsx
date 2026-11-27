@@ -989,7 +989,7 @@ export default function ScoreboardHome() {
 
   // WhatsApp Share
   const handleWhatsAppShare = () => {
-    let text = `🏏 *SCOREIFY 2.0 OFFICIAL MATCH SCORECARD*\n` +
+    let text = `🏏 *SCOREIIFY OFFICIAL MATCH SCORECARD*\n` +
       `*Match ID:* ${matchCode}\n` +
       `*${team1} vs ${team2}* (${maxOvers} Overs)\n\n`;
 
@@ -1000,7 +1000,7 @@ export default function ScoreboardHome() {
     text += `🔹 *${currentInnings === 2 ? '2nd Innings' : 'Current Score'} (${currentBattingTeam})*: ${runs}/${wickets} (${Math.floor(legalBalls / 6)}.${legalBalls % 6} ov)\n` +
       `*CRR:* ${crr} ${target ? `| *Target:* ${target} | *RRR:* ${rrr}` : ''}\n\n` +
       `*Live Match Link:* ${window.location.origin}/live/${matchCode}\n` +
-      `_Powered by SCOREIFY 2.0_`;
+      `_Powered by SCOREIIFY_`;
 
     navigator.clipboard.writeText(text);
     showToast('Full Match Scorecard copied to clipboard!');
@@ -1030,13 +1030,17 @@ export default function ScoreboardHome() {
         <div className="w-full max-w-[540px] bg-[#1e293b] border-2 border-[#334155] rounded-2xl p-4 sm:p-6 shadow-2xl text-center relative">
           {/* Brand Header */}
           <div className="flex items-center justify-center gap-3 mb-4 pb-3 border-b border-[#334155]">
-            <div className="w-11 h-11 rounded-2xl bg-[#00D68F]/20 border border-[#00D68F]/40 flex items-center justify-center text-[#00D68F] shadow-lg shadow-[#00D68F]/10">
-              <Flame size={26} className="animate-pulse" />
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#00D68F]/25 to-[#38bdf8]/25 border border-[#00D68F]/40 flex items-center justify-center text-[#00D68F] shadow-lg shadow-[#00D68F]/10">
+              <Flame size={26} className="animate-pulse text-[#00D68F]" />
             </div>
             <div className="text-left">
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">SCOREIFY 2.0</h1>
-                <span className="text-[10px] font-black uppercase text-[#00D68F] bg-[#00D68F]/15 px-2 py-0.5 rounded border border-[#00D68F]/30 font-mono">
+              <div className="flex items-center gap-2.5">
+                <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">SCOREIIFY</h1>
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase text-white bg-red-600 px-2.5 py-0.5 rounded-full border border-red-500 font-mono shadow-md shadow-red-600/30">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-80"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+                  </span>
                   LIVE
                 </span>
               </div>
@@ -1201,13 +1205,18 @@ export default function ScoreboardHome() {
           )}
 
           {/* Section 3: Saved Match Records in Database (Clean & Modulated) */}
-          <div className="text-left bg-[#090d16] border border-[#1e293b] rounded-xl p-3.5 sm:p-4">
-            <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-[#1e293b]">
-              <div className="flex items-center gap-1.5 text-xs font-black uppercase text-gray-300">
-                <Database size={14} className="text-[#00D68F]" />
-                <span>Match Records in Database</span>
+          <div className="text-left bg-gradient-to-b from-[#0d1627] to-[#080d18] border border-[#1e293b] rounded-2xl p-3.5 sm:p-4 shadow-xl">
+            <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[#1e293b]">
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded-lg bg-[#00D68F]/20 border border-[#00D68F]/30 flex items-center justify-center text-[#00D68F]">
+                  <Database size={13} />
+                </div>
+                <div>
+                  <span className="text-xs font-black uppercase tracking-wider text-white">Database Match Archive</span>
+                  <span className="hidden sm:inline-block ml-2 text-[10px] text-gray-400 font-mono">• Neon Cloud</span>
+                </div>
               </div>
-              <span className="text-[10px] font-bold text-gray-500">
+              <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#00D68F]/15 text-[#00D68F] border border-[#00D68F]/30 shadow-sm">
                 {savedDbMatches.length} Matches Found
               </span>
             </div>
@@ -1218,49 +1227,65 @@ export default function ScoreboardHome() {
                 <p className="text-[11px] text-gray-600 mt-1">Start a match above to save records permanently in the database.</p>
               </div>
             ) : (
-              <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+              <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
                 {savedDbMatches.map((m, idx) => {
                   const userIsCreator = isMatchCreator(m.matchCode, m.creatorToken);
                   return (
                     <div
                       key={idx}
                       onClick={() => handleSelectSavedMatch(m.matchCode)}
-                      className="p-2.5 rounded-lg bg-[#131c2e] hover:bg-[#1a253c] border border-[#1e293b] hover:border-[#38bdf8]/40 cursor-pointer transition-all flex items-center justify-between gap-2"
+                      className="group p-3 rounded-xl bg-[#111927]/90 hover:bg-[#162235] border border-[#1e293b] hover:border-[#00D68F]/40 cursor-pointer transition-all duration-150 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm hover:shadow-md"
                     >
-                      <div>
+                      <div className="space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs font-bold text-white">
+                          <span className="text-xs font-black text-white group-hover:text-[#00D68F] transition-colors">
                             {m.title || `${m.teamAName} vs ${m.teamBName}`}
                           </span>
-                          <span className="text-[9px] font-black uppercase text-[#00D68F] bg-[#00D68F]/15 px-1.5 py-0.5 rounded border border-[#00D68F]/30 font-mono">
+                          <span className="text-[9px] font-black uppercase text-[#00D68F] bg-[#00D68F]/15 px-2 py-0.5 rounded-md border border-[#00D68F]/30 font-mono">
                             ID: {m.matchCode}
                           </span>
-                          <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded border font-mono ${
+                          <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md border font-mono flex items-center gap-1 ${
                             m.status === 'COMPLETED'
-                              ? 'text-purple-400 bg-purple-400/15 border-purple-400/30'
-                              : 'text-[#00D68F] bg-[#00D68F]/15 border-[#00D68F]/30'
+                              ? 'text-purple-300 bg-purple-950/50 border-purple-800/60'
+                              : 'text-emerald-300 bg-emerald-950/50 border-emerald-800/60'
                           }`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${m.status === 'COMPLETED' ? 'bg-purple-400' : 'bg-emerald-400 animate-pulse'}`} />
                             {m.status || 'LIVE'}
                           </span>
                           {userIsCreator && (
-                            <span className="text-[9px] font-black uppercase text-[#38bdf8] bg-[#38bdf8]/15 px-1.5 py-0.5 rounded border border-[#38bdf8]/30 font-mono">
-                              You are Scorer
+                            <span className="text-[9px] font-black uppercase text-amber-300 bg-amber-950/50 px-2 py-0.5 rounded-md border border-amber-800/60 font-mono flex items-center gap-1">
+                              <span>👑</span>
+                              <span>Host Scorer</span>
                             </span>
                           )}
                         </div>
-                        <div className="text-[10px] text-gray-400 mt-0.5">
-                          {m.totalOvers || 20} Overs • Score: {m.currentRuns || 0}/{m.currentWickets || 0} ({Math.floor((m.currentLegalBalls || 0) / 6)}.{(m.currentLegalBalls || 0) % 6} ov)
+                        <div className="flex items-center gap-2 text-[11px] text-gray-400 font-mono">
+                          <span className="text-gray-300 font-bold">{m.totalOvers || 20} Ov</span>
+                          <span>•</span>
+                          <span>Score: <strong className="text-white font-extrabold">{m.currentRuns || 0}/{m.currentWickets || 0}</strong> ({Math.floor((m.currentLegalBalls || 0) / 6)}.{(m.currentLegalBalls || 0) % 6} ov)</span>
                         </div>
                       </div>
-                      <button
-                        className={`px-2.5 py-1 rounded text-[11px] font-black transition-colors shrink-0 ${
-                          userIsCreator
-                            ? 'bg-[#00D68F] text-black shadow-md'
-                            : 'bg-[#38bdf8]/15 hover:bg-[#38bdf8]/30 text-[#38bdf8]'
-                        }`}
-                      >
-                        {userIsCreator ? 'Score Match' : 'Watch Live'}
-                      </button>
+                      <div className="flex items-center justify-end sm:justify-start shrink-0">
+                        <button
+                          className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 ${
+                            userIsCreator
+                              ? 'bg-[#00D68F] hover:bg-[#00B77A] text-black shadow-md shadow-[#00D68F]/20'
+                              : 'bg-[#38bdf8]/15 hover:bg-[#38bdf8]/30 text-[#38bdf8] border border-[#38bdf8]/30'
+                          }`}
+                        >
+                          {userIsCreator ? (
+                            <>
+                              <Flame size={12} />
+                              <span>Continue Scoring</span>
+                            </>
+                          ) : (
+                            <>
+                              <Eye size={12} />
+                              <span>Watch Live</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -1722,25 +1747,43 @@ export default function ScoreboardHome() {
 
         {/* Scoring Keypad (Scorer Mode Only) vs Live Broadcast Ribbon (Spectator Mode) */}
         {isSpectatorMode ? (
-          <div className="bg-[#090d16] border border-[#1e293b] rounded-xl p-4 mb-3 text-center">
-            <div className="flex items-center justify-center gap-2 mb-1.5 text-[#00D68F] text-xs font-black uppercase tracking-wider">
-              <Eye size={16} className="animate-pulse" />
-              <span>Live Spectator Broadcast (Read-Only Mode)</span>
+          <div className="relative overflow-hidden bg-gradient-to-r from-[#0d1627] via-[#0a101f] to-[#0d1627] border border-[#1e293b] rounded-2xl p-3.5 sm:p-4 mb-3 shadow-xl">
+            {/* Top row: Status header */}
+            <div className="flex items-center justify-between gap-2 flex-wrap mb-2.5 pb-2.5 border-b border-[#1e293b]">
+              <div className="flex items-center gap-2">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00D68F] opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#00D68F]"></span>
+                </span>
+                <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-white">
+                  Live Spectator Broadcast
+                </span>
+                <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                  Read-Only Mode
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 text-[10px] font-mono text-gray-400">
+                <Radio size={12} className="text-[#00D68F] animate-pulse" />
+                <span>Live Cloud Synced</span>
+              </div>
             </div>
-            <p className="text-xs text-gray-400 mb-3">
+
+            <p className="text-[11px] text-gray-300 mb-3 text-left">
               Watching live scores, ball-by-ball commentary, and full both-innings scorecards in real-time. Scoring controls are restricted to the match scorer.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-2">
+
+            {/* Action buttons grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <button
                 onClick={handleWhatsAppShare}
-                className="px-3.5 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
+                className="w-full py-2.5 px-3 rounded-xl bg-[#25D366]/20 hover:bg-[#25D366]/30 text-[#25D366] border border-[#25D366]/40 text-xs font-black flex items-center justify-center gap-2 transition-all shadow-sm active:scale-95"
               >
                 <Share2 size={14} />
                 <span>Share Scorecard</span>
               </button>
               <button
                 onClick={() => setIsQRModalOpen(true)}
-                className="px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-gray-200 text-xs font-bold flex items-center gap-1.5 transition-colors"
+                className="w-full py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-gray-200 border border-white/15 text-xs font-black flex items-center justify-center gap-2 transition-all shadow-sm active:scale-95"
               >
                 <QrCode size={14} />
                 <span>Match QR</span>
@@ -1753,7 +1796,7 @@ export default function ScoreboardHome() {
                     showToast('Scorecard Updated!');
                   }
                 }}
-                className="px-3.5 py-2 rounded-lg bg-[#38bdf8]/15 hover:bg-[#38bdf8]/30 text-[#38bdf8] text-xs font-bold flex items-center gap-1.5 transition-colors"
+                className="w-full py-2.5 px-3 rounded-xl bg-[#38bdf8]/20 hover:bg-[#38bdf8]/30 text-[#38bdf8] border border-[#38bdf8]/40 text-xs font-black flex items-center justify-center gap-2 transition-all shadow-sm active:scale-95"
               >
                 <RefreshCw size={14} />
                 <span>Refresh Live Score</span>

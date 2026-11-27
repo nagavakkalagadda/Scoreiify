@@ -22,14 +22,15 @@ export default function Navbar() {
       <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
         {/* Brand */}
         <Link to="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#00D68F] to-[#38bdf8] flex items-center justify-center font-black text-black text-sm">
-            S2
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#00D68F] to-[#38bdf8] flex items-center justify-center font-black text-black text-xs">
+            SI
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="font-black text-base tracking-tight text-white">SCOREIFY</span>
-              <span className="text-[10px] uppercase font-black bg-[#00D68F]/20 text-[#00D68F] px-1.5 py-0.2 rounded border border-[#00D68F]/40">
-                2.0
+              <span className="font-black text-base tracking-tight text-white">SCOREIIFY</span>
+              <span className="flex items-center gap-1 text-[9px] uppercase font-black bg-red-600 text-white px-2 py-0.5 rounded-full shadow-sm">
+                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                LIVE
               </span>
             </div>
           </div>
