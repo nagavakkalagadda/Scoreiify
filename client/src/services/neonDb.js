@@ -1,0 +1,240 @@
+import { neon } from '@neondatabase/serverless';
+
+const NEON_DB_URL = 'postgresql://neondb_owner:npg_6kodxbmDT9rR@ep-proud-forest-bdeyorv3.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require';
+
+let sqlClient = null;
+try {
+  sqlClient = neon(NEON_DB_URL);
+} catch (err) {
+  console.warn('Neon SQL initialization fallback:', err);
+}
+
+// 6-Character Unique Match Code Generator (no confusing 0, O, 1, I)
+export function generateUniqueMatchCode() {
+  const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return code;
+}
+
+// Local Storage Database Helpers
+const LOCAL_DB_KEY = 'SCOREIFY_MATCHES_DATABASE_V2';
+
+export function getLocalMatches() {
+  try {
+    const raw = localStorage.getItem(LOCAL_DB_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+export function saveLocalMatch(match) {
+  try {
+    const db = getLocalMatches();
+    db[match.matchCode] = {
+      ...match,
+      updatedAt: new Date().toISOString()
+    };
+    localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(db));
+  } catch (e) {
+    console.warn('Local DB write error:', e);
+  }
+}
+
+// Create and Store a New Match in Neon DB + Local Storage
+export async function createAndSaveMatch({
+  teamAName = 'Team 1',
+  teamBName = 'Team 2',
+  totalOvers = 20,
+  format = 'T20',
+  venue = 'Club Ground'
+}) {
+  const matchCode = generateUniqueMatchCode();
+  const id = `match_${Date.now()}_${matchCode}`;
+  const title = `${teamAName} vs ${teamBName}`;
+
+  const matchRecord = {
+    id,
+    matchCode,
+    title,
+    teamAName,
+    teamBName,
+    totalOvers: Number(totalOvers),
+    format,
+    venue,
+    status: 'LIVE',
+    currentInnings: 1,
+    currentRuns: 0,
+    currentWickets: 0,
+    currentLegalBalls: 0,
+    currentExtras: 0,
+    target: null,
+    isFreeHit: false,
+    isSuperOver: false,
+    superOverNumber: 0,
+    activeStriker: 'Striker',
+    activeNonStriker: 'Non-Striker',
+    activeBowler: 'Bowler',
+    createdAt: new Date().toISOString()
+  };
+
+  // Always save locally first for instant zero-latency UI
+  saveLocalMatch(matchRecord);
+
+  // Sync to Neon PostgreSQL
+  if (sqlClient) {
+    try {
+      await sqlClient.query(
+        `INSERT INTO "Match" (
+          "id", "matchCode", "title", "teamAName", "teamBName", "format", "totalOvers",
+          "venue", "status", "currentInnings", "currentRuns", "currentWickets",
+          "currentLegalBalls", "currentExtras", "createdAt", "updatedAt"
+        ) VALUES (
+          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, NOW(), NOW()
+        ) ON CONFLICT ("matchCode") DO NOTHING`,
+        [
+          id, matchCode, title, teamAName, teamBName, format, Number(totalOvers),
+          venue, 'LIVE', 1, 0, 0, 0, 0
+        ]
+      );
+      console.log(`✅ Match ${matchCode} stored in Neon PostgreSQL database`);
+    } catch (dbErr) {
+      console.warn('Neon DB async sync notice:', dbErr.message);
+    }
+  }
+
+  return matchRecord;
+}
+
+// Update Match Live Score in Neon DB + Local Storage
+export async function updateMatchScore(matchCode, scoreUpdate) {
+  if (!matchCode) return;
+
+  // Local update
+  const localDb = getLocalMatches();
+  if (localDb[matchCode]) {
+    localDb[matchCode] = {
+      ...localDb[matchCode],
+      ...scoreUpdate,
+      updatedAt: new Date().toISOString()
+    };
+    localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(localDb));
+  }
+
+  // Neon DB update
+  if (sqlClient) {
+    try {
+      const fields = [];
+      const values = [];
+      let idx = 1;
+
+      if (scoreUpdate.currentRuns !== undefined) {
+        fields.push(`"currentRuns" = $${idx++}`);
+        values.push(scoreUpdate.currentRuns);
+      }
+      if (scoreUpdate.currentWickets !== undefined) {
+        fields.push(`"currentWickets" = $${idx++}`);
+        values.push(scoreUpdate.currentWickets);
+      }
+      if (scoreUpdate.currentLegalBalls !== undefined) {
+        fields.push(`"currentLegalBalls" = $${idx++}`);
+        values.push(scoreUpdate.currentLegalBalls);
+      }
+      if (scoreUpdate.currentInnings !== undefined) {
+        fields.push(`"currentInnings" = $${idx++}`);
+        values.push(scoreUpdate.currentInnings);
+      }
+      if (scoreUpdate.status !== undefined) {
+        fields.push(`"status" = $${idx++}`);
+        values.push(scoreUpdate.status);
+      }
+      if (scoreUpdate.target !== undefined) {
+        fields.push(`"target" = $${idx++}`);
+        values.push(scoreUpdate.target);
+      }
+
+      if (fields.length > 0) {
+        fields.push(`"updatedAt" = NOW()`);
+        values.push(matchCode);
+        await sqlClient.query(
+          `UPDATE "Match" SET ${fields.join(', ')} WHERE "matchCode" = $${idx}`,
+          values
+        );
+      }
+    } catch (e) {
+      console.warn('Neon score sync notice:', e.message);
+    }
+  }
+}
+
+// Fetch a Match Record by 6-character Match ID
+export async function fetchMatchByCode(matchCode) {
+  if (!matchCode) return null;
+  const cleanCode = matchCode.trim().toUpperCase();
+
+  // 1. Try Neon PostgreSQL
+  if (sqlClient) {
+    try {
+      const rows = await sqlClient.query(
+        `SELECT * FROM "Match" WHERE "matchCode" = $1 LIMIT 1`,
+        [cleanCode]
+      );
+      if (rows && rows.length > 0) {
+        const m = rows[0];
+        // Merge with local match details if available
+        const local = getLocalMatches()[cleanCode] || {};
+        return {
+          ...local,
+          ...m,
+          matchCode: cleanCode
+        };
+      }
+    } catch (e) {
+      console.warn('Neon match fetch fallback:', e.message);
+    }
+  }
+
+  // 2. Fallback to Local Storage Database
+  const localDb = getLocalMatches();
+  if (localDb[cleanCode]) {
+    return localDb[cleanCode];
+  }
+
+  return null;
+}
+
+// Fetch All Match Records from Database
+export async function fetchAllMatches() {
+  const matchesMap = {};
+
+  // 1. Load from local database first
+  const localDb = getLocalMatches();
+  Object.values(localDb).forEach(m => {
+    if (m.matchCode) matchesMap[m.matchCode] = m;
+  });
+
+  // 2. Merge from Neon PostgreSQL
+  if (sqlClient) {
+    try {
+      const rows = await sqlClient.query(
+        `SELECT "id", "matchCode", "title", "teamAName", "teamBName", "totalOvers", "status", "currentRuns", "currentWickets", "currentLegalBalls", "createdAt" 
+         FROM "Match" ORDER BY "createdAt" DESC LIMIT 30`
+      );
+      if (rows && rows.length > 0) {
+        rows.forEach(r => {
+          matchesMap[r.matchCode] = {
+            ...(matchesMap[r.matchCode] || {}),
+            ...r
+          };
+        });
+      }
+    } catch (e) {
+      console.warn('Neon all matches fetch fallback:', e.message);
+    }
+  }
+
+  return Object.values(matchesMap).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+}
