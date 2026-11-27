@@ -7,7 +7,9 @@ import {
   updateMatchScore,
   fetchMatchByCode,
   fetchAllMatches,
-  generateUniqueMatchCode
+  generateUniqueMatchCode,
+  isMatchCreator,
+  purgeLocalDemoData
 } from '../services/neonDb';
 import BallBadge from '../components/BallBadge';
 import QRCodeModal from '../components/QRCodeModal';
@@ -31,7 +33,9 @@ import {
   Play,
   Database,
   Trophy,
-  Calendar
+  Calendar,
+  Lock,
+  ShieldCheck
 } from 'lucide-react';
 
 export default function ScoreboardHome() {
@@ -42,16 +46,17 @@ export default function ScoreboardHome() {
   const [isGatewayView, setIsGatewayView] = useState(!codeParam);
   const [gatewayTab, setGatewayTab] = useState('WATCH'); // 'WATCH' or 'NEW'
   const [gatewayWatchCode, setGatewayWatchCode] = useState('');
-  const [gatewayTeam1, setGatewayTeam1] = useState('Team 1');
-  const [gatewayTeam2, setGatewayTeam2] = useState('Team 2');
+  const [gatewayTeam1, setGatewayTeam1] = useState('');
+  const [gatewayTeam2, setGatewayTeam2] = useState('');
   const [gatewayOvers, setGatewayOvers] = useState(20);
   const [gatewayCustomOvers, setGatewayCustomOvers] = useState('');
   const [savedDbMatches, setSavedDbMatches] = useState([]);
   const [isCreatingMatch, setIsCreatingMatch] = useState(false);
   const [watchCodeError, setWatchCodeError] = useState('');
 
-  // Match State with immediate 6-character unique ID
-  const [isSpectatorMode, setIsSpectatorMode] = useState(() => searchParams.get('role') === 'spectator');
+  // Match State with immediate 6-character unique ID & Creator Authorization
+  const [isAuthorizedCreator, setIsAuthorizedCreator] = useState(false);
+  const [isSpectatorMode, setIsSpectatorMode] = useState(true);
   const [matchResult, setMatchResult] = useState('');
   const [matchCode, setMatchCode] = useState(() => {
     if (codeParam && codeParam.trim().length === 6) return codeParam.trim().toUpperCase();
@@ -136,9 +141,10 @@ export default function ScoreboardHome() {
     }
   };
 
-  // Refresh saved matches from Neon DB + Local Storage
+  // Refresh saved matches from Neon DB + Local Storage (Purging demo data)
   const refreshSavedMatches = async () => {
     try {
+      purgeLocalDemoData();
       const list = await fetchAllMatches();
       setSavedDbMatches(list);
     } catch (e) {
@@ -146,18 +152,24 @@ export default function ScoreboardHome() {
     }
   };
 
-  // Load match from database or localStorage
+  // Load match from database or localStorage with Creator Verification
   useEffect(() => {
     async function initMatch() {
       if (codeParam && codeParam.trim().length === 6) {
         const code = codeParam.trim().toUpperCase();
-        const role = searchParams.get('role');
-        setIsSpectatorMode(role === 'spectator');
         setIsGatewayView(false);
         try {
           // 1. Try Neon DB / Local DB
           const record = await fetchMatchByCode(code);
           if (record) {
+            const keyParam = searchParams.get('key');
+            const userIsCreator = isMatchCreator(code, record.creatorToken) || (record.creatorToken && keyParam === record.creatorToken);
+            setIsAuthorizedCreator(userIsCreator);
+            const requestedSpectator = searchParams.get('role') === 'spectator';
+            // ONLY the user who created or started the match can score!
+            // Non-creators are strictly locked to spectator mode
+            setIsSpectatorMode(!userIsCreator || requestedSpectator);
+
             loadMatchIntoState(record);
             joinMatchRoom(code);
             return;
@@ -165,6 +177,9 @@ export default function ScoreboardHome() {
           // 2. Try REST API
           const res = await api.get(`/matches/${code}`);
           if (res.data?.match) {
+            const userIsCreator = isMatchCreator(code);
+            setIsAuthorizedCreator(userIsCreator);
+            setIsSpectatorMode(!userIsCreator || searchParams.get('role') === 'spectator');
             loadMatchIntoState(res.data.match, res.data.stats);
             joinMatchRoom(code);
             return;
@@ -203,10 +218,17 @@ export default function ScoreboardHome() {
   // Handler: Start a New Match from Gateway
   const handleGatewayStartMatch = async (e) => {
     e?.preventDefault();
+    const t1 = gatewayTeam1.trim();
+    const t2 = gatewayTeam2.trim();
+
+    if (!t1 || !t2) {
+      setWatchCodeError('Please enter team names for both Team 1 and Team 2.');
+      return;
+    }
+
     setIsCreatingMatch(true);
+    setWatchCodeError('');
     const overs = Number(gatewayCustomOvers) > 0 ? Number(gatewayCustomOvers) : Number(gatewayOvers);
-    const t1 = gatewayTeam1.trim() || 'Team 1';
-    const t2 = gatewayTeam2.trim() || 'Team 2';
 
     try {
       const newMatch = await createAndSaveMatch({
@@ -230,10 +252,10 @@ export default function ScoreboardHome() {
       setIsFreeHit(false);
       setIsSuperOver(false);
       setSuperOverNumber(0);
-      setBat1({ name: 'Striker', runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
-      setBat2({ name: 'Non-Striker', runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
+      setBat1({ name: `${t1} Striker`, runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
+      setBat2({ name: `${t1} Non-Striker`, runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
       setIsBat1Striker(true);
-      const initBowler = { name: 'Bowler', legalBalls: 0, runsConceded: 0, wickets: 0 };
+      const initBowler = { name: `${t2} Bowler`, legalBalls: 0, runsConceded: 0, wickets: 0 };
       setBowler(initBowler);
       setBowlersMap({ Bowler: initBowler });
       setCurrentOverDeliveries([]);
@@ -243,11 +265,13 @@ export default function ScoreboardHome() {
       setInnings2Data(null);
       setScorecardView('BOTH');
 
+      // The creator has exclusive scorer authorization
+      setIsAuthorizedCreator(true);
       setIsSpectatorMode(false);
       setSearchParams({ m: newMatch.matchCode });
       setIsGatewayView(false);
       joinMatchRoom(newMatch.matchCode);
-      showToast(`Match Created & Stored: ${newMatch.matchCode} (Scorer Mode)`);
+      showToast(`Match Created: ${newMatch.matchCode} (Authorized Scorer: You)`);
     } catch (err) {
       console.error('Match creation error:', err);
       showToast('Error creating match. Please retry.');
@@ -268,7 +292,10 @@ export default function ScoreboardHome() {
     try {
       const found = await fetchMatchByCode(clean);
       if (found) {
+        const userIsCreator = isMatchCreator(clean, found.creatorToken);
+        setIsAuthorizedCreator(userIsCreator);
         loadMatchIntoState(found);
+        // Watching by code defaults strictly to Spectator Mode
         setIsSpectatorMode(true);
         setSearchParams({ m: clean, role: 'spectator' });
         setIsGatewayView(false);
@@ -279,6 +306,8 @@ export default function ScoreboardHome() {
         try {
           const res = await api.get(`/matches/${clean}`);
           if (res.data?.match) {
+            const userIsCreator = isMatchCreator(clean);
+            setIsAuthorizedCreator(userIsCreator);
             loadMatchIntoState(res.data.match, res.data.stats);
             setIsSpectatorMode(true);
             setSearchParams({ m: clean, role: 'spectator' });
@@ -301,20 +330,53 @@ export default function ScoreboardHome() {
     try {
       const found = await fetchMatchByCode(code);
       if (found) {
+        const userIsCreator = isMatchCreator(code, found.creatorToken);
+        setIsAuthorizedCreator(userIsCreator);
         loadMatchIntoState(found);
-        setIsSpectatorMode(true);
-        setSearchParams({ m: code, role: 'spectator' });
+        setIsSpectatorMode(!userIsCreator);
+        if (!userIsCreator) {
+          setSearchParams({ m: code, role: 'spectator' });
+          showToast(`Watching Match: ${code} (Spectator Mode)`);
+        } else {
+          setSearchParams({ m: code });
+          showToast(`Loaded Match: ${code} (Scorer: Host)`);
+        }
         setIsGatewayView(false);
         joinMatchRoom(code);
-        showToast(`Loaded Match: ${code} (Spectator Mode)`);
       }
     } catch (e) {
       showToast('Could not load match');
     }
   };
 
-  const createNewCleanMatch = async (t1 = 'Team 1', t2 = 'Team 2', overs = 20) => {
-    await handleGatewayStartMatch();
+  const createNewCleanMatch = async () => {
+    if (!isAuthorizedCreator) {
+      showToast('Unauthorized: Only the match creator can reset the match!');
+      return;
+    }
+    setRuns(0);
+    setWickets(0);
+    setLegalBalls(0);
+    setExtrasTotal(0);
+    setCurrentInnings(1);
+    setTarget(null);
+    setMatchResult('');
+    setIsFreeHit(false);
+    setIsSuperOver(false);
+    setSuperOverNumber(0);
+    setBat1({ name: `${team1} Striker`, runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
+    setBat2({ name: `${team1} Non-Striker`, runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' });
+    setIsBat1Striker(true);
+    const initBowler = { name: `${team2} Bowler`, legalBalls: 0, runsConceded: 0, wickets: 0 };
+    setBowler(initBowler);
+    setBowlersMap({ [initBowler.name]: initBowler });
+    setCurrentOverDeliveries([]);
+    setCompletedOvers([]);
+    setDismissedBatsmen([]);
+    setInnings1Data(null);
+    setInnings2Data(null);
+    setScorecardView('BOTH');
+    showToast('Match reset to zero.');
   };
 
   const loadMatchIntoState = (m, stats) => {
@@ -477,6 +539,12 @@ export default function ScoreboardHome() {
     badgeLabel = null,
     incomingDismissedList = null
   }) => {
+    // Only the user who created or started the match can score!
+    if (!isAuthorizedCreator) {
+      showToast('Unauthorized: Only the match creator can enter deliveries!');
+      return;
+    }
+
     if (matchResult && matchResult.trim()) {
       showToast('Match is already completed!');
       return;
@@ -723,8 +791,13 @@ export default function ScoreboardHome() {
     }
   };
 
-  // Undo
+  // Undo (Restricted to Authorized Creator)
   const handleUndo = async () => {
+    if (!isAuthorizedCreator) {
+      showToast('Unauthorized: Only the match creator can undo deliveries!');
+      return;
+    }
+
     if (currentOverDeliveries.length === 0 && completedOvers.length === 0) {
       showToast('No deliveries to undo');
       return;
@@ -750,6 +823,10 @@ export default function ScoreboardHome() {
 
   // Switch Innings: saves full scorecard snapshot with strict 11-player count
   const handleSwitchInnings = () => {
+    if (!isAuthorizedCreator) {
+      showToast('Unauthorized: Only the match creator can switch innings!');
+      return;
+    }
     if (currentInnings === 1) {
       const calculatedTarget = runs + 1;
       const isAllOut = wickets >= maxWicketsAllowed;
@@ -863,6 +940,10 @@ export default function ScoreboardHome() {
 
   // Start Super Over
   const handleStartSuperOver = () => {
+    if (!isAuthorizedCreator) {
+      showToast('Unauthorized: Only the match creator can start a super over!');
+      return;
+    }
     setIsSuperOver(true);
     setSuperOverNumber(prev => prev + 1);
     setCurrentInnings(1);
@@ -1059,8 +1140,8 @@ export default function ScoreboardHome() {
                       type="text"
                       value={gatewayTeam1}
                       onChange={(e) => setGatewayTeam1(e.target.value)}
-                      placeholder="Team 1"
-                      className="w-full bg-[#131c2e] border border-[#334155] focus:border-[#38bdf8] rounded-lg py-2 px-3 text-xs font-bold text-white placeholder:text-gray-600 focus:outline-none"
+                      placeholder="e.g. Royal Challengers"
+                      className="w-full bg-[#131c2e] border border-[#334155] focus:border-[#38bdf8] rounded-lg py-2 px-3 text-xs font-bold text-white placeholder:text-gray-500 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -1069,8 +1150,8 @@ export default function ScoreboardHome() {
                       type="text"
                       value={gatewayTeam2}
                       onChange={(e) => setGatewayTeam2(e.target.value)}
-                      placeholder="Team 2"
-                      className="w-full bg-[#131c2e] border border-[#334155] focus:border-[#38bdf8] rounded-lg py-2 px-3 text-xs font-bold text-white placeholder:text-gray-600 focus:outline-none"
+                      placeholder="e.g. Super Kings"
+                      className="w-full bg-[#131c2e] border border-[#334155] focus:border-[#38bdf8] rounded-lg py-2 px-3 text-xs font-bold text-white placeholder:text-gray-500 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -1103,7 +1184,7 @@ export default function ScoreboardHome() {
                       if (Number(e.target.value) > 0) setGatewayOvers(Number(e.target.value));
                     }}
                     placeholder="Or enter custom overs..."
-                    className="w-full bg-[#131c2e] border border-[#334155] focus:border-[#38bdf8] rounded-lg py-2 px-3 text-xs font-bold text-white placeholder:text-gray-600 focus:outline-none"
+                    className="w-full bg-[#131c2e] border border-[#334155] focus:border-[#38bdf8] rounded-lg py-2 px-3 text-xs font-bold text-white placeholder:text-gray-500 focus:outline-none"
                   />
                 </div>
 
@@ -1119,7 +1200,7 @@ export default function ScoreboardHome() {
             </div>
           )}
 
-          {/* Section 3: Saved Match Records in Database */}
+          {/* Section 3: Saved Match Records in Database (Clean & Modulated) */}
           <div className="text-left bg-[#090d16] border border-[#1e293b] rounded-xl p-3.5 sm:p-4">
             <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-[#1e293b]">
               <div className="flex items-center gap-1.5 text-xs font-black uppercase text-gray-300">
@@ -1133,37 +1214,56 @@ export default function ScoreboardHome() {
 
             {savedDbMatches.length === 0 ? (
               <div className="py-6 text-center text-xs text-gray-500">
-                <p>No matches recorded yet.</p>
-                <p className="text-[11px] text-gray-600 mt-1">Start your first match above to store records permanently.</p>
+                <p>No active matches found.</p>
+                <p className="text-[11px] text-gray-600 mt-1">Start a match above to save records permanently in the database.</p>
               </div>
             ) : (
               <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                {savedDbMatches.map((m, idx) => (
-                  <div
-                    key={idx}
-                    onClick={() => handleSelectSavedMatch(m.matchCode)}
-                    className="p-2.5 rounded-lg bg-[#131c2e] hover:bg-[#1a253c] border border-[#1e293b] hover:border-[#38bdf8]/40 cursor-pointer transition-all flex items-center justify-between gap-2"
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-white">
-                          {m.title || `${m.teamAName || m.team1 || 'Team 1'} vs ${m.teamBName || m.team2 || 'Team 2'}`}
-                        </span>
-                        <span className="text-[9px] font-black uppercase text-[#00D68F] bg-[#00D68F]/15 px-1.5 py-0.5 rounded border border-[#00D68F]/30 font-mono">
-                          ID: {m.matchCode}
-                        </span>
-                      </div>
-                      <div className="text-[10px] text-gray-400 mt-0.5">
-                        {m.totalOvers || m.maxOvers || 20} Overs • Score: {m.currentRuns || m.runs || 0}/{m.currentWickets || m.wickets || 0} ({Math.floor((m.currentLegalBalls || m.legalBalls || 0) / 6)}.{(m.currentLegalBalls || m.legalBalls || 0) % 6} ov)
-                      </div>
-                    </div>
-                    <button
-                      className="px-2.5 py-1 rounded bg-[#38bdf8]/15 hover:bg-[#38bdf8]/30 text-[#38bdf8] text-[11px] font-black transition-colors shrink-0"
+                {savedDbMatches.map((m, idx) => {
+                  const userIsCreator = isMatchCreator(m.matchCode, m.creatorToken);
+                  return (
+                    <div
+                      key={idx}
+                      onClick={() => handleSelectSavedMatch(m.matchCode)}
+                      className="p-2.5 rounded-lg bg-[#131c2e] hover:bg-[#1a253c] border border-[#1e293b] hover:border-[#38bdf8]/40 cursor-pointer transition-all flex items-center justify-between gap-2"
                     >
-                      Open Scorecard
-                    </button>
-                  </div>
-                ))}
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-bold text-white">
+                            {m.title || `${m.teamAName} vs ${m.teamBName}`}
+                          </span>
+                          <span className="text-[9px] font-black uppercase text-[#00D68F] bg-[#00D68F]/15 px-1.5 py-0.5 rounded border border-[#00D68F]/30 font-mono">
+                            ID: {m.matchCode}
+                          </span>
+                          <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded border font-mono ${
+                            m.status === 'COMPLETED'
+                              ? 'text-purple-400 bg-purple-400/15 border-purple-400/30'
+                              : 'text-[#00D68F] bg-[#00D68F]/15 border-[#00D68F]/30'
+                          }`}>
+                            {m.status || 'LIVE'}
+                          </span>
+                          {userIsCreator && (
+                            <span className="text-[9px] font-black uppercase text-[#38bdf8] bg-[#38bdf8]/15 px-1.5 py-0.5 rounded border border-[#38bdf8]/30 font-mono">
+                              You are Scorer
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[10px] text-gray-400 mt-0.5">
+                          {m.totalOvers || 20} Overs • Score: {m.currentRuns || 0}/{m.currentWickets || 0} ({Math.floor((m.currentLegalBalls || 0) / 6)}.{(m.currentLegalBalls || 0) % 6} ov)
+                        </div>
+                      </div>
+                      <button
+                        className={`px-2.5 py-1 rounded text-[11px] font-black transition-colors shrink-0 ${
+                          userIsCreator
+                            ? 'bg-[#00D68F] text-black shadow-md'
+                            : 'bg-[#38bdf8]/15 hover:bg-[#38bdf8]/30 text-[#38bdf8]'
+                        }`}
+                      >
+                        {userIsCreator ? 'Score Match' : 'Watch Live'}
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -1174,7 +1274,7 @@ export default function ScoreboardHome() {
           
           {/* Top Header: Match ID, QR, Load Past Match, Exit */}
           <div className="flex items-center justify-between gap-2 mb-3 bg-[#090d16] p-2.5 rounded-xl border border-[#1e293b]">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <button
                 onClick={() => {
                   setIsGatewayView(true);
@@ -1195,30 +1295,28 @@ export default function ScoreboardHome() {
                 <span>LIVE</span>
               </div>
               <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded border font-mono ${
-                isSpectatorMode ? 'text-amber-400 bg-amber-400/15 border-amber-400/30' : 'text-[#38bdf8] bg-[#38bdf8]/15 border-[#38bdf8]/30'
+                !isAuthorizedCreator || isSpectatorMode ? 'text-amber-400 bg-amber-400/15 border-amber-400/30' : 'text-[#38bdf8] bg-[#38bdf8]/15 border-[#38bdf8]/30'
               }`}>
-                {isSpectatorMode ? 'Spectator Mode' : 'Scorer Mode'}
+                {!isAuthorizedCreator ? 'Spectator Mode' : (isSpectatorMode ? 'Spectator Preview' : 'Scorer (Host)')}
               </span>
             </div>
 
           <div className="flex items-center gap-1.5">
-            <button
-              onClick={() => {
-                const next = !isSpectatorMode;
-                setIsSpectatorMode(next);
-                if (next) {
-                  setSearchParams({ m: matchCode, role: 'spectator' });
-                  showToast('Switched to Spectator Mode (Read-Only)');
-                } else {
-                  setSearchParams({ m: matchCode });
-                  showToast('Switched to Scorer Mode');
-                }
-              }}
-              className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white text-xs font-bold transition-colors"
-              title={isSpectatorMode ? 'Switch to Scorer Mode to enter deliveries' : 'Switch to Spectator Mode'}
-            >
-              {isSpectatorMode ? 'Enable Scoring' : 'Spectator View'}
-            </button>
+            {isAuthorizedCreator && (
+              <button
+                onClick={() => {
+                  const next = !isSpectatorMode;
+                  setIsSpectatorMode(next);
+                  if (next) setSearchParams({ m: matchCode, role: 'spectator' });
+                  else setSearchParams({ m: matchCode });
+                  showToast(next ? 'Viewing Spectator Preview' : 'Back to Scorer Controls');
+                }}
+                className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white text-xs font-bold transition-colors"
+                title={isSpectatorMode ? 'Return to Scorer Controls' : 'Preview as Spectator'}
+              >
+                {isSpectatorMode ? 'Scorer Controls' : 'Spectator Preview'}
+              </button>
+            )}
             <button
               onClick={handleOpenPastMatches}
               className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white text-xs font-bold transition-colors flex items-center gap-1"

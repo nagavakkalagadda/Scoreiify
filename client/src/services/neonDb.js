@@ -19,6 +19,21 @@ export function generateUniqueMatchCode() {
   return code;
 }
 
+// Generate Secret Creator Scorer Token
+export function generateCreatorToken() {
+  return 'sec_' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
+}
+
+// Check if current browser user is the creator of this match
+export function isMatchCreator(matchCode, recordCreatorToken = null) {
+  if (!matchCode) return false;
+  const clean = matchCode.trim().toUpperCase();
+  const stored = localStorage.getItem('SCOREIFY_CREATOR_' + clean);
+  if (!stored) return false;
+  if (recordCreatorToken) return stored === recordCreatorToken;
+  return true;
+}
+
 // Local Storage Database Helpers
 const LOCAL_DB_KEY = 'SCOREIFY_MATCHES_DATABASE_V2';
 
@@ -29,6 +44,22 @@ export function getLocalMatches() {
   } catch (e) {
     return {};
   }
+}
+
+export function purgeLocalDemoData() {
+  try {
+    const localDb = getLocalMatches();
+    let modified = false;
+    for (const [code, m] of Object.entries(localDb)) {
+      if (!m.matchCode || m.teamAName === 'Team 1' || m.teamBName === 'Team 2' || code === 'MATCH') {
+        delete localDb[code];
+        modified = true;
+      }
+    }
+    if (modified) {
+      localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(localDb));
+    }
+  } catch (e) {}
 }
 
 export function saveLocalMatch(match) {
@@ -46,22 +77,29 @@ export function saveLocalMatch(match) {
 
 // Create and Store a New Match in Neon DB + Local Storage
 export async function createAndSaveMatch({
-  teamAName = 'Team 1',
-  teamBName = 'Team 2',
+  teamAName = '',
+  teamBName = '',
   totalOvers = 20,
   format = 'T20',
   venue = 'Club Ground'
 }) {
   const matchCode = generateUniqueMatchCode();
   const id = `match_${Date.now()}_${matchCode}`;
-  const title = `${teamAName} vs ${teamBName}`;
+  const tA = teamAName.trim() || 'Team A';
+  const tB = teamBName.trim() || 'Team B';
+  const title = `${tA} vs ${tB}`;
+  const creatorToken = generateCreatorToken();
+
+  // Save creator authorization token to browser
+  localStorage.setItem('SCOREIFY_CREATOR_' + matchCode, creatorToken);
 
   const matchRecord = {
     id,
     matchCode,
+    creatorToken,
     title,
-    teamAName,
-    teamBName,
+    teamAName: tA,
+    teamBName: tB,
     totalOvers: Number(totalOvers),
     format,
     venue,
@@ -206,22 +244,29 @@ export async function fetchMatchByCode(matchCode) {
   return null;
 }
 
-// Fetch All Match Records from Database
+// Fetch All Match Records from Database (Filtered to exclude raw demo data)
 export async function fetchAllMatches() {
   const matchesMap = {};
 
-  // 1. Load from local database first
+  // Purge any raw demo records from local storage
+  purgeLocalDemoData();
+
+  // 1. Load from local database first (genuine matches only)
   const localDb = getLocalMatches();
   Object.values(localDb).forEach(m => {
-    if (m.matchCode) matchesMap[m.matchCode] = m;
+    if (m.matchCode && m.teamAName && m.teamBName && m.teamAName !== 'Team 1' && m.teamBName !== 'Team 2') {
+      matchesMap[m.matchCode] = m;
+    }
   });
 
-  // 2. Merge from Neon PostgreSQL
+  // 2. Merge from Neon PostgreSQL (genuine matches only)
   if (sqlClient) {
     try {
       const rows = await sqlClient.query(
         `SELECT "id", "matchCode", "title", "teamAName", "teamBName", "totalOvers", "status", "currentRuns", "currentWickets", "currentLegalBalls", "createdAt" 
-         FROM "Match" ORDER BY "createdAt" DESC LIMIT 30`
+         FROM "Match" 
+         WHERE "teamAName" != 'Team 1' AND "teamBName" != 'Team 2'
+         ORDER BY "createdAt" DESC LIMIT 30`
       );
       if (rows && rows.length > 0) {
         rows.forEach(r => {
