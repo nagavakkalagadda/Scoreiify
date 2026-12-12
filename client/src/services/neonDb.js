@@ -101,6 +101,32 @@ export async function createAndSaveMatch({
   // Save creator authorization token to browser
   localStorage.setItem('SCOREIFY_CREATOR_' + matchCode, creatorToken);
 
+  const initialStateJson = {
+    team1: tA,
+    team2: tB,
+    maxOvers: Number(totalOvers),
+    currentInnings: 1,
+    runs: 0,
+    wickets: 0,
+    legalBalls: 0,
+    extrasTotal: 0,
+    target: null,
+    isFreeHit: false,
+    isSuperOver: false,
+    superOverNumber: 0,
+    bat1: { name: `${tA} Striker`, runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' },
+    bat2: { name: `${tA} Non-Striker`, runs: 0, balls: 0, fours: 0, sixes: 0, howOut: 'not out' },
+    isBat1Striker: true,
+    bowler: { name: `${tB} Bowler`, legalBalls: 0, runsConceded: 0, wickets: 0 },
+    bowlersMap: { [`${tB} Bowler`]: { name: `${tB} Bowler`, legalBalls: 0, runsConceded: 0, wickets: 0 } },
+    currentOverDeliveries: [],
+    completedOvers: [],
+    dismissedBatsmen: [],
+    innings1Data: null,
+    innings2Data: null,
+    matchResult: ''
+  };
+
   const matchRecord = {
     id,
     matchCode,
@@ -121,9 +147,10 @@ export async function createAndSaveMatch({
     isFreeHit: false,
     isSuperOver: false,
     superOverNumber: 0,
-    activeStriker: 'Striker',
-    activeNonStriker: 'Non-Striker',
-    activeBowler: 'Bowler',
+    activeStriker: initialStateJson.bat1.name,
+    activeNonStriker: initialStateJson.bat2.name,
+    activeBowler: initialStateJson.bowler.name,
+    stateJson: initialStateJson,
     createdAt: new Date().toISOString()
   };
 
@@ -137,13 +164,13 @@ export async function createAndSaveMatch({
         `INSERT INTO "Match" (
           "id", "matchCode", "title", "teamAName", "teamBName", "format", "totalOvers",
           "venue", "status", "currentInnings", "currentRuns", "currentWickets",
-          "currentLegalBalls", "currentExtras", "createdAt", "updatedAt"
+          "currentLegalBalls", "currentExtras", "stateJson", "createdAt", "updatedAt"
         ) VALUES (
-          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, NOW(), NOW()
+          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, NOW(), NOW()
         ) ON CONFLICT ("matchCode") DO NOTHING`,
         [
-          id, matchCode, title, teamAName, teamBName, format, Number(totalOvers),
-          venue, 'LIVE', 1, 0, 0, 0, 0
+          id, matchCode, title, tA, tB, format, Number(totalOvers),
+          venue, 'LIVE', 1, 0, 0, 0, 0, JSON.stringify(initialStateJson)
         ]
       );
       console.log(`✅ Match ${matchCode} stored in Neon PostgreSQL database`);
@@ -155,20 +182,21 @@ export async function createAndSaveMatch({
   return matchRecord;
 }
 
-// Update Match Live Score in Neon DB + Local Storage
+// Update Match Live Score & Full Ball-by-Ball State in Neon DB + Local Storage
 export async function updateMatchScore(matchCode, scoreUpdate) {
   if (!matchCode) return;
 
   // Local update
   const localDb = getLocalMatches();
-  if (localDb[matchCode]) {
-    localDb[matchCode] = {
-      ...localDb[matchCode],
-      ...scoreUpdate,
-      updatedAt: new Date().toISOString()
-    };
+  localDb[matchCode] = {
+    ...(localDb[matchCode] || { matchCode }),
+    ...scoreUpdate,
+    ...(scoreUpdate.stateJson || {}),
+    updatedAt: new Date().toISOString()
+  };
+  try {
     localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(localDb));
-  }
+  } catch (e) {}
 
   // Neon DB update
   if (sqlClient) {
@@ -189,6 +217,10 @@ export async function updateMatchScore(matchCode, scoreUpdate) {
         fields.push(`"currentLegalBalls" = $${idx++}`);
         values.push(scoreUpdate.currentLegalBalls);
       }
+      if (scoreUpdate.currentExtras !== undefined) {
+        fields.push(`"currentExtras" = $${idx++}`);
+        values.push(scoreUpdate.currentExtras);
+      }
       if (scoreUpdate.currentInnings !== undefined) {
         fields.push(`"currentInnings" = $${idx++}`);
         values.push(scoreUpdate.currentInnings);
@@ -200,6 +232,26 @@ export async function updateMatchScore(matchCode, scoreUpdate) {
       if (scoreUpdate.target !== undefined) {
         fields.push(`"target" = $${idx++}`);
         values.push(scoreUpdate.target);
+      }
+      if (scoreUpdate.isFreeHit !== undefined) {
+        fields.push(`"isFreeHit" = $${idx++}`);
+        values.push(!!scoreUpdate.isFreeHit);
+      }
+      if (scoreUpdate.isSuperOver !== undefined) {
+        fields.push(`"isSuperOver" = $${idx++}`);
+        values.push(!!scoreUpdate.isSuperOver);
+      }
+      if (scoreUpdate.superOverNumber !== undefined) {
+        fields.push(`"superOverNumber" = $${idx++}`);
+        values.push(scoreUpdate.superOverNumber);
+      }
+      if (scoreUpdate.resultSummary !== undefined) {
+        fields.push(`"resultSummary" = $${idx++}`);
+        values.push(scoreUpdate.resultSummary);
+      }
+      if (scoreUpdate.stateJson !== undefined) {
+        fields.push(`"stateJson" = $${idx++}::jsonb`);
+        values.push(JSON.stringify(scoreUpdate.stateJson));
       }
 
       if (fields.length > 0) {
@@ -230,11 +282,16 @@ export async function fetchMatchByCode(matchCode) {
       );
       if (rows && rows.length > 0) {
         const m = rows[0];
-        // Merge with local match details if available
+        let parsedState = {};
+        if (m.stateJson) {
+          parsedState = typeof m.stateJson === 'string' ? JSON.parse(m.stateJson) : m.stateJson;
+        }
         const local = getLocalMatches()[cleanCode] || {};
         return {
           ...local,
+          ...parsedState,
           ...m,
+          stateJson: parsedState,
           matchCode: cleanCode
         };
       }

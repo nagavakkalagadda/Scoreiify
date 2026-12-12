@@ -202,18 +202,55 @@ export default function ScoreboardHome() {
     };
   }, [codeParam, searchParams]);
 
-  // Real-time synchronization for Spectator Mode (polling database updates)
+  // Real-time synchronization for Spectator Mode (BroadcastChannel + 1s Neon DB polling + Socket)
   useEffect(() => {
     if (!isSpectatorMode || !matchCode || isGatewayView) return;
-    const interval = setInterval(async () => {
+    let cancelled = false;
+    let inFlight = false;
+
+    const syncLatest = async () => {
+      if (inFlight || cancelled) return;
+      inFlight = true;
       try {
         const m = await fetchMatchByCode(matchCode);
-        if (m) {
+        if (m && !cancelled) {
           loadMatchIntoState(m);
         }
-      } catch (e) {}
-    }, 3000);
-    return () => clearInterval(interval);
+      } catch (e) {} finally {
+        inFlight = false;
+      }
+    };
+
+    // 1. Instant 0ms cross-tab sync via BroadcastChannel
+    let bc = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        bc = new BroadcastChannel('SCOREIIFY_LIVE_SYNC');
+        bc.onmessage = (ev) => {
+          if (ev?.data?.matchCode === matchCode && ev.data.payload && !cancelled) {
+            loadMatchIntoState(ev.data.payload);
+          }
+        };
+      }
+    } catch (e) {}
+
+    // 2. Socket.IO immediate trigger
+    const onSocketEvent = (data) => {
+      if (data?.matchCode === matchCode) syncLatest();
+    };
+    socket.on('scoreUpdate', onSocketEvent);
+    socket.on('scoreUndo', onSocketEvent);
+
+    // 3. Fast 1-second Neon PostgreSQL poll for remote spectators
+    const interval = setInterval(syncLatest, 1000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      if (bc) bc.close();
+      socket.off('scoreUpdate', onSocketEvent);
+      socket.off('scoreUndo', onSocketEvent);
+    };
   }, [isSpectatorMode, matchCode, isGatewayView]);
 
   // Handler: Start a New Match from Gateway
@@ -497,8 +534,64 @@ export default function ScoreboardHome() {
   };
 
   useEffect(() => {
-    if (matchCode && !isGatewayView) {
+    if (matchCode && !isGatewayView && isAuthorizedCreator && !isSpectatorMode) {
       saveStateLocally();
+      const computedStatus =
+        matchResult || (target !== null && runs >= target) || (currentInnings === 2 && legalBalls >= maxOvers * 6)
+          ? 'COMPLETED'
+          : 'LIVE';
+      const stateJson = {
+        team1,
+        team2,
+        maxOvers,
+        currentInnings,
+        runs,
+        wickets,
+        legalBalls,
+        extrasTotal,
+        target,
+        isFreeHit,
+        isSuperOver,
+        superOverNumber,
+        bat1,
+        bat2,
+        isBat1Striker,
+        bowler,
+        bowlersMap,
+        currentOverDeliveries,
+        completedOvers,
+        dismissedBatsmen,
+        innings1Data,
+        innings2Data,
+        matchResult
+      };
+
+      // Broadcast instantaneously to any open spectator tabs on this browser
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          const bc = new BroadcastChannel('SCOREIIFY_LIVE_SYNC');
+          bc.postMessage({
+            matchCode,
+            payload: {
+              matchCode,
+              teamAName: team1,
+              teamBName: team2,
+              totalOvers: maxOvers,
+              currentRuns: runs,
+              currentWickets: wickets,
+              currentLegalBalls: legalBalls,
+              currentExtras: extrasTotal,
+              currentInnings,
+              target,
+              status: computedStatus,
+              resultSummary: matchResult || null,
+              ...stateJson
+            }
+          });
+          bc.close();
+        }
+      } catch (e) {}
+
       updateMatchScore(matchCode, {
         currentRuns: runs,
         currentWickets: wickets,
@@ -506,10 +599,15 @@ export default function ScoreboardHome() {
         currentExtras: extrasTotal,
         currentInnings,
         target,
-        status: matchResult || (target !== null && runs >= target) || (currentInnings === 2 && legalBalls >= maxOvers * 6) ? 'COMPLETED' : 'LIVE'
+        isFreeHit,
+        isSuperOver,
+        superOverNumber,
+        resultSummary: matchResult || null,
+        status: computedStatus,
+        stateJson
       });
     }
-  }, [runs, wickets, legalBalls, extrasTotal, isFreeHit, bat1, bat2, bowler, bowlersMap, currentOverDeliveries, completedOvers, innings1Data, innings2Data, matchResult, isGatewayView]);
+  }, [runs, wickets, legalBalls, extrasTotal, isFreeHit, bat1, bat2, bowler, bowlersMap, currentOverDeliveries, completedOvers, dismissedBatsmen, innings1Data, innings2Data, matchResult, team1, team2, maxOvers, isGatewayView, isAuthorizedCreator, isSpectatorMode]);
 
   // Max wickets
   const maxWicketsAllowed = isSuperOver ? 2 : 10;
@@ -701,6 +799,28 @@ export default function ScoreboardHome() {
       }
 
       const finalizedBowling1 = Object.values(updatedBowlersMap);
+      const finalizedOvers1 =
+        isLegal && newLegalBalls % 6 === 0
+          ? [
+              ...completedOvers,
+              {
+                overNum: Math.floor(newLegalBalls / 6),
+                bowlerName: bowler.name,
+                deliveries: updatedOver,
+                overSum: updatedOver.reduce((s, d) => s + (d.runsAdded || 0), 0),
+                teamScoreAtEnd: `${newRuns}/${newWickets}`
+              }
+            ]
+          : [
+              ...completedOvers,
+              {
+                overNum: Math.floor(newLegalBalls / 6) + 1,
+                bowlerName: bowler.name,
+                deliveries: updatedOver,
+                overSum: updatedOver.reduce((s, d) => s + (d.runsAdded || 0), 0),
+                teamScoreAtEnd: `${newRuns}/${newWickets}`
+              }
+            ];
 
       setInnings1Data({
         teamName: team1,
@@ -709,7 +829,8 @@ export default function ScoreboardHome() {
         legalBalls: newLegalBalls,
         extrasTotal: newExtras,
         battingCard: finalizedBatting1,
-        bowlingCard: finalizedBowling1
+        bowlingCard: finalizedBowling1,
+        oversLog: finalizedOvers1
       });
 
       setTarget(calculatedTarget);
@@ -765,6 +886,29 @@ export default function ScoreboardHome() {
           ];
         }
 
+        const finalizedOvers2 =
+          isLegal && newLegalBalls % 6 === 0
+            ? [
+                ...completedOvers,
+                {
+                  overNum: Math.floor(newLegalBalls / 6),
+                  bowlerName: bowler.name,
+                  deliveries: updatedOver,
+                  overSum: updatedOver.reduce((s, d) => s + (d.runsAdded || 0), 0),
+                  teamScoreAtEnd: `${newRuns}/${newWickets}`
+                }
+              ]
+            : [
+                ...completedOvers,
+                {
+                  overNum: Math.floor(newLegalBalls / 6) + 1,
+                  bowlerName: bowler.name,
+                  deliveries: updatedOver,
+                  overSum: updatedOver.reduce((s, d) => s + (d.runsAdded || 0), 0),
+                  teamScoreAtEnd: `${newRuns}/${newWickets}`
+                }
+              ];
+
         setInnings2Data({
           teamName: team2,
           runs: newRuns,
@@ -772,7 +916,8 @@ export default function ScoreboardHome() {
           legalBalls: newLegalBalls,
           extrasTotal: newExtras,
           battingCard: finalizedBatting2,
-          bowlingCard: Object.values(updatedBowlersMap)
+          bowlingCard: Object.values(updatedBowlersMap),
+          oversLog: finalizedOvers2
         });
 
         setMatchResult(resultMsg);
@@ -848,6 +993,18 @@ export default function ScoreboardHome() {
         ];
       }
       const fullBowling1 = Object.values({ ...bowlersMap, [bowler.name]: bowler });
+      const fullOvers1 = [
+        ...completedOvers,
+        ...(currentOverDeliveries.length > 0
+          ? [{
+              overNum: Math.floor(legalBalls / 6) + 1,
+              bowlerName: bowler.name,
+              deliveries: currentOverDeliveries,
+              overSum: currentOverDeliveries.reduce((s, d) => s + (d.runsAdded || 0), 0),
+              teamScoreAtEnd: `${runs}/${wickets}`
+            }]
+          : [])
+      ];
 
       setInnings1Data({
         teamName: team1,
@@ -856,7 +1013,8 @@ export default function ScoreboardHome() {
         legalBalls,
         extrasTotal,
         battingCard: fullBatting1,
-        bowlingCard: fullBowling1
+        bowlingCard: fullBowling1,
+        oversLog: fullOvers1
       });
 
       setTarget(calculatedTarget);
@@ -911,6 +1069,18 @@ export default function ScoreboardHome() {
         ];
       }
       const fullBowling2 = Object.values({ ...bowlersMap, [bowler.name]: bowler });
+      const fullOvers2 = [
+        ...completedOvers,
+        ...(currentOverDeliveries.length > 0
+          ? [{
+              overNum: Math.floor(legalBalls / 6) + 1,
+              bowlerName: bowler.name,
+              deliveries: currentOverDeliveries,
+              overSum: currentOverDeliveries.reduce((s, d) => s + (d.runsAdded || 0), 0),
+              teamScoreAtEnd: `${runs}/${wickets}`
+            }]
+          : [])
+      ];
 
       setInnings2Data({
         teamName: team2,
@@ -919,7 +1089,8 @@ export default function ScoreboardHome() {
         legalBalls,
         extrasTotal,
         battingCard: fullBatting2,
-        bowlingCard: fullBowling2
+        bowlingCard: fullBowling2,
+        oversLog: fullOvers2
       });
 
       setMatchResult(resultMsg);

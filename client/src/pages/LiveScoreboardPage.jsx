@@ -51,11 +51,24 @@ export default function LiveScoreboardPage() {
     socket.on('scoreUpdate', handleScoreUpdate);
     socket.on('scoreUndo', handleScoreUndo);
 
-    // Poll every 5s as fallback for serverless deployments
-    const interval = setInterval(fetchMatch, 5000);
+    // Poll every 1s as fast fallback for serverless deployments + BroadcastChannel
+    let bc = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        bc = new BroadcastChannel('SCOREIIFY_LIVE_SYNC');
+        bc.onmessage = (ev) => {
+          if (ev?.data?.matchCode === matchCode.toUpperCase() && ev.data.payload) {
+            setMatchData(ev.data.payload);
+          }
+        };
+      }
+    } catch (e) {}
+
+    const interval = setInterval(fetchMatch, 1000);
 
     return () => {
       clearInterval(interval);
+      if (bc) bc.close();
       leaveMatchRoom(matchCode);
       socket.off('scoreUpdate', handleScoreUpdate);
       socket.off('scoreUndo', handleScoreUndo);

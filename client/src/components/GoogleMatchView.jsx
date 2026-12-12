@@ -182,6 +182,22 @@ export default function GoogleMatchView({
           ...dismissedBatsmen
         ];
 
+  const currentOversLog = [
+    ...completedOvers,
+    ...(currentOverDeliveries.length > 0
+      ? [
+          {
+            overNum: Math.floor(legalBalls / 6) + 1,
+            bowlerName: bowler.name,
+            overSum: currentOverDeliveries.reduce((acc, d) => acc + (d.runsAdded || 0), 0),
+            teamScoreAtEnd: `${runs}/${wickets}`,
+            deliveries: currentOverDeliveries,
+            isLiveOver: true
+          }
+        ]
+      : [])
+  ];
+
   const inn1 =
     currentInnings === 1
       ? {
@@ -192,6 +208,7 @@ export default function GoogleMatchView({
           extrasTotal,
           battingCard: currentBattingList,
           bowlingCard: currentInningsBowlers,
+          oversLog: currentOversLog,
           started: true
         }
       : {
@@ -202,6 +219,7 @@ export default function GoogleMatchView({
           extrasTotal: innings1Data?.extrasTotal ?? 0,
           battingCard: innings1Data?.battingCard || [],
           bowlingCard: innings1Data?.bowlingCard || [],
+          oversLog: innings1Data?.oversLog || [],
           started: true
         };
 
@@ -215,6 +233,7 @@ export default function GoogleMatchView({
           extrasTotal: innings2Data.extrasTotal ?? 0,
           battingCard: innings2Data.battingCard || [],
           bowlingCard: innings2Data.bowlingCard || [],
+          oversLog: innings2Data.oversLog || [],
           started: true
         }
       : currentInnings === 2
@@ -226,6 +245,7 @@ export default function GoogleMatchView({
           extrasTotal,
           battingCard: currentBattingList,
           bowlingCard: currentInningsBowlers,
+          oversLog: currentOversLog,
           started: true
         }
       : {
@@ -236,6 +256,7 @@ export default function GoogleMatchView({
           extrasTotal: 0,
           battingCard: [],
           bowlingCard: [],
+          oversLog: [],
           started: false
         };
 
@@ -286,19 +307,26 @@ export default function GoogleMatchView({
         }
       : null;
 
-  const commentaryOvers = [
+  const activeCommentaryOvers = [
     ...(liveOverBlock ? [liveOverBlock] : []),
     ...[...completedOvers].reverse()
   ];
+  const commentaryOvers =
+    activeCommentaryOvers.length > 0
+      ? activeCommentaryOvers
+      : [...(innings2Data?.oversLog || []), ...(innings1Data?.oversLog || [])].reverse();
 
   const toggleDismissal = (idx) => {
     setExpandedDismissals((prev) => ({ ...prev, [idx]: !prev[idx] }));
   };
 
   return (
-    <div className="w-full max-w-[650px] mx-auto bg-[#202124] text-[#e8eaed] rounded-xl overflow-hidden border border-[#3c4043] shadow-2xl text-left font-sans">
-      {/* Top App Bar (Google Sports Modal Strip) */}
-      <div className="bg-[#292a2d] px-4 py-3 flex items-center justify-between gap-2 border-b border-[#3c4043]">
+    <div className="w-full max-w-[660px] mx-auto bg-gradient-to-b from-[#161b26] via-[#12161f] to-[#0f131b] text-[#e8eaed] rounded-2xl overflow-hidden border border-white/[0.1] shadow-[0_20px_60px_rgba(0,0,0,0.65)] text-left font-sans relative">
+      {/* Stadium Floodlight Top Accent */}
+      <div className="h-[2px] w-full bg-gradient-to-r from-emerald-500/80 via-cyan-400/80 to-blue-500/80" />
+
+      {/* Top App Bar */}
+      <div className="bg-[#181d29]/90 px-4 py-3 flex items-center justify-between gap-2 border-b border-white/[0.08]">
         <div className="flex items-center gap-3 min-w-0">
           <button
             onClick={onExit}
@@ -371,26 +399,35 @@ export default function GoogleMatchView({
       )}
 
       {/* Expanded Match Header */}
-      <div ref={headerRef} className="px-5 pt-4 pb-5 bg-[#202124]">
+      <div ref={headerRef} className="px-5 pt-4 pb-5 bg-gradient-to-b from-[#1a202e]/70 to-transparent">
         {/* Meta line */}
         <div className="flex items-center justify-between text-xs mb-4">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[#8ab4f8] font-medium">SCOREIIFY</span>
+          <div className="flex items-center gap-2">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400 font-bold tracking-wide">
+              SCOREIIFY
+            </span>
             <span className="text-[#9aa0a6]">·</span>
             <span className="text-[#9aa0a6]">
-              {matchResult ? 'Completed' : (
-                <span className="inline-flex items-center gap-1 text-[#00E599] font-medium">
+              {matchResult ? (
+                <span className="text-purple-300 font-medium">Completed</span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[#00E599] text-[11px] font-semibold">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#00E599] animate-pulse" />
-                  Live
+                  LIVE · Real-Time
                 </span>
               )}
             </span>
           </div>
-          {isFreeHit && (
-            <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-semibold uppercase tracking-wide">
-              Free Hit
+          <div className="flex items-center gap-2">
+            {isFreeHit && (
+              <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-semibold uppercase tracking-wide animate-pulse">
+                Free Hit
+              </span>
+            )}
+            <span className="text-[11px] font-mono text-cyan-300 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">
+              CRR {crr}
             </span>
-          )}
+          </div>
         </div>
 
         {/* 2-Team Horizontal Score Row */}
@@ -786,12 +823,59 @@ export default function GoogleMatchView({
               </div>
 
               {/* Key Box */}
-              <div className="rounded-lg border border-[#3c4043] bg-[#202124] p-3 text-xs space-y-1.5">
+              <div className="rounded-lg border border-white/[0.08] bg-[#181d29]/60 p-3 text-xs space-y-1.5">
                 <div className="text-[#e8eaed] font-medium">Key</div>
                 <div className="flex items-center gap-4 text-[11px] text-[#9aa0a6]">
                   <span className="font-mono text-[#e8eaed]">*</span>
                   <span>Striker / Not out</span>
                 </div>
+              </div>
+
+              {/* Each & Every Ball Breakdown inside Scorecard */}
+              <div className="rounded-xl border border-white/[0.08] bg-[#181d29]/60 p-3.5 space-y-3">
+                <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
+                  <span className="text-xs font-semibold text-[#e8eaed]">
+                    Ball-by-Ball Over Log ({selectedInningsObj.teamName})
+                  </span>
+                  <span className="text-[11px] font-mono text-emerald-400">
+                    {selectedInningsObj.oversLog?.reduce((acc, o) => acc + (o.deliveries?.length || 0), 0) || 0} balls recorded
+                  </span>
+                </div>
+
+                {!selectedInningsObj.oversLog || selectedInningsObj.oversLog.length === 0 ? (
+                  <div className="text-xs text-[#9aa0a6] py-3 text-center">
+                    Every ball bowled in this innings will appear here.
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {selectedInningsObj.oversLog.map((ov, ovIdx) => (
+                      <div
+                        key={ovIdx}
+                        className="bg-[#111520] border border-white/[0.06] rounded-lg p-2.5 space-y-2"
+                      >
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="font-semibold text-[#e8eaed]">
+                            Over {ov.overNum}{' '}
+                            <span className="font-normal text-[#9aa0a6]">({ov.bowlerName})</span>
+                          </span>
+                          <span className="font-mono text-cyan-300">
+                            {ov.overSum} runs · Score {ov.teamScoreAtEnd}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {ov.deliveries?.map((del, bIdx) => (
+                            <div key={bIdx} className="flex flex-col items-center gap-0.5">
+                              <CommentaryBallChip label={del.label} />
+                              <span className="text-[9px] font-mono text-[#9aa0a6]">
+                                {ov.overNum - 1}.{bIdx + 1}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}
