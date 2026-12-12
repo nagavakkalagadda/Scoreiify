@@ -1220,7 +1220,7 @@ export default function ScoreboardHome() {
             </div>
           </div>
 
-          {/* Action Tabs: Watch Live (Left) vs Start Match (Right) */}
+          {/* Action Tabs: Watch Live vs Start Match */}
           <div className="mb-6">
             <GlassTabs
               aria-label="Match mode"
@@ -1230,7 +1230,7 @@ export default function ScoreboardHome() {
                 setWatchCodeError('');
               }}
               size="lg"
-              className="flex w-full justify-between"
+              className="flex w-full justify-around"
               highlightClassName="bg-emerald-500/30"
               options={[
                 { value: 'WATCH', label: 'Watch match' },

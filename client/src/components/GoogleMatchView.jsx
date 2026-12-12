@@ -91,20 +91,25 @@ function TeamCrest({ name, size = 'lg' }) {
   );
 }
 
-// Color-coded ball chip matching Google Commentary tab
+// Color-coded circular ball chip with tactile hover animation
 function CommentaryBallChip({ label = '0' }) {
   const val = String(label).toUpperCase();
-  let style = 'bg-[#e8eaed] text-[#202124]'; // default 0, 1, 2, 3
-  if (val === '4' || val === '6') {
-    style = 'bg-[#188038] text-white';
+  let style = 'bg-[#e8eaed] text-[#202124] border border-white/40'; // default 0, 1, 2, 3
+  if (val === '4') {
+    style = 'bg-blue-600 text-white border border-blue-400/50 shadow-[0_0_10px_rgba(37,99,235,0.4)]';
+  } else if (val === '6') {
+    style = 'bg-purple-600 text-white border border-purple-400/50 shadow-[0_0_10px_rgba(147,51,234,0.4)]';
   } else if (val.startsWith('WD') || val.startsWith('NB') || val.startsWith('B') || val.startsWith('LB')) {
-    style = 'bg-[#1a73e8] text-white';
+    style = 'bg-amber-500 text-black border border-amber-300/60';
   } else if (val === 'W' || val.includes('W')) {
-    style = 'bg-[#d93025] text-white';
+    style = 'bg-[#d93025] text-white border border-red-400/50 shadow-[0_0_10px_rgba(217,48,37,0.4)]';
   }
+  const isWideLabel = String(label).length > 2;
   return (
     <span
-      className={`inline-flex items-center justify-center min-w-[26px] h-[24px] px-1.5 rounded-[4px] font-mono text-[11px] font-bold shrink-0 ${style}`}
+      className={`inline-flex items-center justify-center ${
+        isWideLabel ? 'min-w-[28px] h-7 px-1.5' : 'w-7 h-7'
+      } rounded-full font-mono text-[11px] font-bold shrink-0 transition-transform duration-150 hover:scale-110 ${style}`}
     >
       {label}
     </span>
@@ -432,53 +437,65 @@ export default function GoogleMatchView({
           </div>
         </div>
 
-        {/* 2-Team Horizontal Score Row */}
+        {/* 2-Team Horizontal Score Row with Circular Score Badges */}
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 mb-4">
           {/* Left Team */}
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-2 sm:gap-3">
             <div
-              className={`text-center min-w-[76px] ${!isSpectatorMode ? 'cursor-pointer hover:opacity-80' : ''}`}
+              className={`text-center min-w-[70px] ${!isSpectatorMode ? 'cursor-pointer hover:opacity-80' : ''}`}
               onClick={() => !isSpectatorMode && onRenameTarget?.('team1', team1)}
             >
               <TeamCrest name={inn1.teamName} />
-              <div className="text-xs text-[#e8eaed] mt-1.5 font-medium truncate max-w-[96px]">
+              <div className="text-xs text-[#e8eaed] mt-1.5 font-medium truncate max-w-[92px]">
                 {inn1.teamName}
               </div>
             </div>
-            <div className="text-center">
-              <div className="text-xl sm:text-2xl font-medium text-[#e8eaed] tabular-nums">
+            <div
+              className={`w-[82px] h-[82px] sm:w-[90px] sm:h-[90px] rounded-full flex flex-col items-center justify-center shrink-0 transition-all duration-300 ${
+                currentInnings === 1 && !matchResult
+                  ? 'bg-[#181d29] border-2 border-[#00E599]/60 shadow-[0_0_22px_rgba(0,229,153,0.18)]'
+                  : 'bg-[#181d29]/80 border border-white/15'
+              }`}
+            >
+              <div className="text-lg sm:text-xl font-bold text-[#e8eaed] tabular-nums leading-tight">
                 {inn1.runs}/{inn1.wickets}
               </div>
-              <div className="text-[11px] text-[#9aa0a6] tabular-nums">
+              <div className="text-[11px] text-[#9aa0a6] tabular-nums mt-0.5">
                 ({formatOvers(inn1.legalBalls)})
               </div>
             </div>
           </div>
 
-          <div className="w-4" />
+          <div className="w-2 sm:w-4" />
 
           {/* Right Team */}
-          <div className="flex items-center justify-between gap-3">
-            <div className="text-center">
+          <div className="flex items-center justify-between gap-2 sm:gap-3">
+            <div
+              className={`w-[82px] h-[82px] sm:w-[90px] sm:h-[90px] rounded-full flex flex-col items-center justify-center shrink-0 transition-all duration-300 ${
+                currentInnings === 2 && !matchResult
+                  ? 'bg-[#181d29] border-2 border-[#00E599]/60 shadow-[0_0_22px_rgba(0,229,153,0.18)]'
+                  : 'bg-[#181d29]/80 border border-white/15'
+              }`}
+            >
               {inn2.started ? (
                 <>
-                  <div className="text-xl sm:text-2xl font-medium text-[#e8eaed] tabular-nums">
+                  <div className="text-lg sm:text-xl font-bold text-[#e8eaed] tabular-nums leading-tight">
                     {inn2.runs}/{inn2.wickets}
                   </div>
-                  <div className="text-[11px] text-[#9aa0a6] tabular-nums">
+                  <div className="text-[11px] text-[#9aa0a6] tabular-nums mt-0.5">
                     ({formatOvers(inn2.legalBalls)})
                   </div>
                 </>
               ) : (
-                <div className="text-xs text-[#9aa0a6]">Yet to bat</div>
+                <div className="text-[11px] text-[#9aa0a6] text-center px-2 leading-tight">Yet to bat</div>
               )}
             </div>
             <div
-              className={`text-center min-w-[76px] ${!isSpectatorMode ? 'cursor-pointer hover:opacity-80' : ''}`}
+              className={`text-center min-w-[70px] ${!isSpectatorMode ? 'cursor-pointer hover:opacity-80' : ''}`}
               onClick={() => !isSpectatorMode && onRenameTarget?.('team2', team2)}
             >
               <TeamCrest name={inn2.teamName} />
-              <div className="text-xs text-[#e8eaed] mt-1.5 font-medium truncate max-w-[96px]">
+              <div className="text-xs text-[#e8eaed] mt-1.5 font-medium truncate max-w-[92px]">
                 {inn2.teamName}
               </div>
             </div>
@@ -502,14 +519,14 @@ export default function GoogleMatchView({
         </div>
       )}
 
-      {/* Primary 2-Tab Bar: Summary (Left) | Scorecard (Right) */}
+      {/* Primary 2-Tab Bar: Summary | Scorecard (Balanced Spacing with Liquid Glass Lens) */}
       <div className="px-4 py-2.5 bg-[#161b26] border-t border-b border-white/[0.08]">
         <GlassTabs
           aria-label="Match sections"
           value={activeTab}
           onValueChange={setActiveTab}
           size="md"
-          className="flex w-full justify-between"
+          className="flex w-full justify-around"
           highlightClassName="bg-white/20"
           options={[
             { value: 'SUMMARY', label: 'Summary' },
@@ -668,6 +685,42 @@ export default function GoogleMatchView({
                     )}
                   </div>
                 </div>
+
+                {/* Ball-by-Ball Over Log in Summary */}
+                {inn.oversLog && inn.oversLog.length > 0 && (
+                  <div className="rounded-xl border border-white/[0.08] bg-[#181d29]/60 p-3 space-y-2.5">
+                    <div className="flex items-center justify-between text-[11px] text-[#9aa0a6] pb-1.5 border-b border-white/[0.06]">
+                      <span className="font-medium text-[#e8eaed]">Ball-by-Ball ({inn.teamName})</span>
+                      <span className="font-mono text-emerald-400">
+                        {inn.oversLog.reduce((acc, o) => acc + (o.deliveries?.length || 0), 0)} balls
+                      </span>
+                    </div>
+                    <div className="space-y-2">
+                      {inn.oversLog.map((ov, ovIdx) => (
+                        <div key={ovIdx} className="bg-[#111520] border border-white/[0.06] rounded-lg p-2.5 space-y-2">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="font-semibold text-[#e8eaed]">
+                              Over {ov.overNum} <span className="font-normal text-[#9aa0a6]">({ov.bowlerName})</span>
+                            </span>
+                            <span className="font-mono text-cyan-300">
+                              {ov.overSum} runs · {ov.teamScoreAtEnd}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            {ov.deliveries?.map((del, bIdx) => (
+                              <div key={bIdx} className="flex flex-col items-center gap-0.5">
+                                <CommentaryBallChip label={del.label} />
+                                <span className="text-[9px] font-mono text-[#9aa0a6]">
+                                  {ov.overNum - 1}.{bIdx + 1}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}
