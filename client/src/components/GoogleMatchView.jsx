@@ -12,6 +12,10 @@ import {
   Award,
   User
 } from 'lucide-react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
+import { GlassBadge } from '@/components/liquid-glass/glass-badge';
+import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
 
 // Generate a consistent team color & short code from team name
 function getTeamMeta(name = 'Team') {
@@ -328,46 +332,45 @@ export default function GoogleMatchView({
       {/* Top App Bar */}
       <div className="bg-[#181d29]/90 px-4 py-3 flex items-center justify-between gap-2 border-b border-white/[0.08]">
         <div className="flex items-center gap-3 min-w-0">
-          <button
+          <GlassButton
+            material="tinted"
+            size="sm"
             onClick={onExit}
-            className="p-1.5 -ml-1.5 rounded-full hover:bg-white/10 text-[#e8eaed] transition-colors active:scale-95"
-            title="Back to matches"
-          >
-            <ArrowLeft size={18} />
-          </button>
+            aria-label="Back to matches"
+            className="w-8 !px-0 bg-white/10 text-white"
+            icon={<ArrowLeft />}
+          />
           <h1 className="text-[15px] font-medium text-[#e8eaed] truncate">
             {team1} vs {team2}
           </h1>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-[11px] font-mono text-[#9aa0a6] bg-[#202124] px-2 py-0.5 rounded border border-[#3c4043]">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-[11px] font-mono text-[#9aa0a6] bg-[#202124] px-2 py-1 rounded-md border border-[#3c4043]">
             {matchCode}
           </span>
-          {isAuthorizedCreator && (
-            <button
-              onClick={onToggleSpectator}
-              className="px-2.5 py-1 rounded-full bg-[#303134] hover:bg-[#3c4043] text-[#e8eaed] text-[11px] font-medium flex items-center gap-1 border border-[#5f6368]/40 transition-colors active:scale-95"
-              title={isSpectatorMode ? 'Switch to Scorer Controls' : 'Preview Spectator View'}
-            >
-              {isSpectatorMode ? <Edit3 size={12} /> : <Eye size={12} />}
-              <span className="hidden sm:inline">{isSpectatorMode ? 'Scorer' : 'Preview'}</span>
-            </button>
-          )}
-          <button
-            onClick={onOpenQR}
-            className="p-1.5 rounded-full hover:bg-white/10 text-[#9aa0a6] hover:text-[#e8eaed] transition-colors"
-            title="Match QR"
+          <GlassButtonGroup
+            aria-label="Match actions"
+            size="sm"
+            material="tinted"
+            className="bg-white/10 text-white"
           >
-            <QrCode size={16} />
-          </button>
-          <button
-            onClick={onExit}
-            className="p-1.5 rounded-full hover:bg-white/10 text-[#9aa0a6] hover:text-[#e8eaed] transition-colors"
-            title="Close"
-          >
-            <X size={18} />
-          </button>
+            {isAuthorizedCreator && (
+              <GlassButtonGroupItem
+                onClick={onToggleSpectator}
+                reveal={isSpectatorMode ? 'Scorer' : 'Preview'}
+                aria-label={isSpectatorMode ? 'Switch to Scorer Controls' : 'Preview Spectator View'}
+              >
+                {isSpectatorMode ? <Edit3 /> : <Eye />}
+              </GlassButtonGroupItem>
+            )}
+            <GlassButtonGroupItem onClick={onOpenQR} aria-label="Match QR">
+              <QrCode />
+            </GlassButtonGroupItem>
+            <GlassButtonGroupItem onClick={onExit} aria-label="Close">
+              <X />
+            </GlassButtonGroupItem>
+          </GlassButtonGroup>
         </div>
       </div>
 
@@ -411,10 +414,9 @@ export default function GoogleMatchView({
               {matchResult ? (
                 <span className="text-purple-300 font-medium">Completed</span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[#00E599] text-[11px] font-semibold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#00E599] animate-pulse" />
-                  LIVE · Real-Time
-                </span>
+                <GlassBadge className="bg-emerald-500 text-black" dotColor="#000000">
+                  Live
+                </GlassBadge>
               )}
             </span>
           </div>
@@ -500,31 +502,21 @@ export default function GoogleMatchView({
         </div>
       )}
 
-      {/* Primary 3-Tab Bar: SUMMARY | SCORECARD | COMMENTARY */}
-      <div className="grid grid-cols-3 bg-[#202124] border-t border-b border-[#3c4043]">
-        {[
-          { id: 'SUMMARY', label: 'SUMMARY' },
-          { id: 'SCORECARD', label: 'SCORECARD' },
-          { id: 'COMMENTARY', label: 'COMMENTARY' }
-        ].map((tab) => {
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`py-3 text-[11px] font-medium tracking-wider uppercase transition-colors relative ${
-                active
-                  ? 'bg-[#303134] text-[#e8eaed]'
-                  : 'text-[#9aa0a6] hover:text-[#e8eaed] hover:bg-[#292a2d]'
-              }`}
-            >
-              {tab.label}
-              {active && (
-                <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#e8eaed]" />
-              )}
-            </button>
-          );
-        })}
+      {/* Primary 3-Tab Bar: Summary | Scorecard | Commentary (Liquid Glass Lens) */}
+      <div className="px-4 py-2.5 bg-[#161b26] border-t border-b border-white/[0.08] flex justify-center">
+        <GlassTabs
+          aria-label="Match sections"
+          value={activeTab}
+          onValueChange={setActiveTab}
+          size="md"
+          className="w-full"
+          highlightClassName="bg-white/20"
+          options={[
+            { value: 'SUMMARY', label: 'Summary' },
+            { value: 'SCORECARD', label: 'Scorecard' },
+            { value: 'COMMENTARY', label: 'Commentary' }
+          ]}
+        />
       </div>
 
       {/* TAB 1: SUMMARY */}
@@ -687,27 +679,18 @@ export default function GoogleMatchView({
       {activeTab === 'SCORECARD' && (
         <div className="bg-[#202124]">
           {/* Secondary Team/Innings Sub-Tab Bar */}
-          <div className="grid grid-cols-2 border-b border-[#3c4043]">
-            {[
-              { id: 1, label: inn1.teamName },
-              { id: 2, label: inn2.teamName }
-            ].map((sub) => {
-              const active = scorecardInnTab === sub.id;
-              return (
-                <button
-                  key={sub.id}
-                  onClick={() => setScorecardInnTab(sub.id)}
-                  className={`py-3 text-xs font-medium transition-colors relative ${
-                    active ? 'text-[#e8eaed]' : 'text-[#9aa0a6] hover:text-[#e8eaed]'
-                  }`}
-                >
-                  {sub.label}
-                  {active && (
-                    <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#e8eaed]" />
-                  )}
-                </button>
-              );
-            })}
+          <div className="px-4 pt-3 pb-2 flex justify-center border-b border-white/[0.06]">
+            <GlassTabs
+              aria-label="Innings scorecard"
+              value={String(scorecardInnTab)}
+              onValueChange={(v) => setScorecardInnTab(Number(v))}
+              size="sm"
+              highlightClassName="bg-emerald-500/25"
+              options={[
+                { value: '1', label: inn1.teamName },
+                { value: '2', label: inn2.teamName }
+              ]}
+            />
           </div>
 
           {!selectedInningsObj.started ? (
@@ -993,20 +976,21 @@ export default function GoogleMatchView({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            onClick={onShare}
-            className="px-3 py-1.5 rounded-full bg-[#303134] hover:bg-[#3c4043] text-[#e8eaed] border border-[#5f6368]/40 text-[11px] font-medium flex items-center gap-1.5 active:scale-95 transition-all"
+          <GlassButtonGroup
+            aria-label="Broadcast actions"
+            size="sm"
+            material="tinted"
+            className="bg-white/10 text-white"
           >
-            <Share2 size={12} />
-            <span>Share</span>
-          </button>
-          <button
-            onClick={onRefresh}
-            className="px-3 py-1.5 rounded-full bg-[#303134] hover:bg-[#3c4043] text-[#8ab4f8] border border-[#5f6368]/40 text-[11px] font-medium flex items-center gap-1.5 active:scale-95 transition-all"
-          >
-            <RefreshCw size={12} />
-            <span>Refresh</span>
-          </button>
+            <GlassButtonGroupItem onClick={onShare}>
+              <Share2 />
+              <span>Share</span>
+            </GlassButtonGroupItem>
+            <GlassButtonGroupItem onClick={onRefresh}>
+              <RefreshCw />
+              <span>Refresh</span>
+            </GlassButtonGroupItem>
+          </GlassButtonGroup>
         </div>
       </div>
     </div>

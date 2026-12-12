@@ -14,6 +14,11 @@ import {
 import BallBadge from '../components/BallBadge';
 import QRCodeModal from '../components/QRCodeModal';
 import GoogleMatchView from '../components/GoogleMatchView';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassActionButton } from '@/components/liquid-glass/glass-action-button';
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
+import { GlassBadge } from '@/components/liquid-glass/glass-badge';
+import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
 import {
   RotateCcw,
   Share2,
@@ -1203,12 +1208,11 @@ export default function ScoreboardHome() {
           {/* Brand Header */}
           <div className="flex items-center justify-between pb-6 mb-6 border-b border-white/[0.08]">
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <span className="font-semibold text-lg text-white tracking-tight">SCOREIIFY</span>
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                <GlassBadge className="bg-emerald-500 text-black" dotColor="#000000">
                   Live
-                </span>
+                </GlassBadge>
               </div>
               <p className="text-xs text-[#a3a9b8] mt-1">
                 Real-time cricket scoring and live match platform
@@ -1216,32 +1220,23 @@ export default function ScoreboardHome() {
             </div>
           </div>
 
-          {/* Action Tabs: Watch Live vs Start Match */}
-          <div className="grid grid-cols-2 gap-1 p-1 bg-[#0b0d14] rounded-xl border border-white/[0.08] mb-6">
-            <button
-              type="button"
-              onClick={() => { setGatewayTab('WATCH'); setWatchCodeError(''); }}
-              className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-95 ${
-                gatewayTab === 'WATCH'
-                  ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-black shadow-md shadow-emerald-500/20'
-                  : 'text-[#7a8296] hover:text-[#eef0f5] hover:bg-[#1a1e28]'
-              }`}
-            >
-              <Eye size={14} />
-              <span>Watch match</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setGatewayTab('NEW'); setWatchCodeError(''); }}
-              className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-95 ${
-                gatewayTab === 'NEW'
-                  ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md shadow-blue-500/20'
-                  : 'text-[#7a8296] hover:text-[#eef0f5] hover:bg-[#1a1e28]'
-              }`}
-            >
-              <Plus size={14} />
-              <span>Start match</span>
-            </button>
+          {/* Action Tabs: Watch Live vs Start Match (Liquid Glass Tabs) */}
+          <div className="mb-6 flex justify-center">
+            <GlassTabs
+              aria-label="Match mode"
+              value={gatewayTab}
+              onValueChange={(val) => {
+                setGatewayTab(val);
+                setWatchCodeError('');
+              }}
+              size="lg"
+              className="w-full"
+              highlightClassName="bg-emerald-500/30"
+              options={[
+                { value: 'WATCH', label: 'Watch match' },
+                { value: 'NEW', label: 'Start match' }
+              ]}
+            />
           </div>
 
           {/* Tab 1: WATCH LIVE MATCH (Enter 6-char Code) */}
@@ -1277,18 +1272,17 @@ export default function ScoreboardHome() {
                   </p>
                 )}
 
-                <button
+                <GlassButton
                   type="submit"
+                  material="tinted"
+                  size="md"
                   disabled={gatewayWatchCode.trim().length !== 6}
-                  className={`w-full py-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-150 ${
-                    gatewayWatchCode.trim().length === 6
-                      ? 'bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-black shadow-lg shadow-emerald-500/25 active:scale-95'
-                      : 'bg-[#1a1e28] text-[#7a8296] cursor-not-allowed'
-                  }`}
+                  icon={<Eye />}
+                  iconPosition="start"
+                  className="w-full bg-emerald-500 text-black"
                 >
-                  <Eye size={14} />
-                  <span>Watch live match</span>
-                </button>
+                  Watch live match
+                </GlassButton>
               </form>
             </div>
           )}
@@ -1328,21 +1322,22 @@ export default function ScoreboardHome() {
 
                 <div>
                   <label className="text-[11px] text-[#a3a9b8] block mb-1.5">Match overs</label>
-                  <div className="grid grid-cols-5 gap-1.5 mb-2">
-                    {[5, 10, 15, 20, 50].map((ov) => (
-                      <button
-                        type="button"
-                        key={ov}
-                        onClick={() => { setGatewayOvers(ov); setGatewayCustomOvers(''); }}
-                        className={`py-1.5 rounded-lg text-xs font-mono transition-all duration-150 active:scale-95 ${
-                          gatewayOvers === ov && !gatewayCustomOvers
-                            ? 'bg-sky-500/20 text-sky-300 border border-sky-500/50 font-semibold shadow-sm shadow-sky-500/20'
-                            : 'bg-[#11141c] text-[#7a8296] hover:text-[#eef0f5] hover:bg-[#1a1e28] border border-white/[0.08]'
-                        }`}
-                      >
-                        {ov} ov
-                      </button>
-                    ))}
+                  <div className="mb-2">
+                    <GlassTabs
+                      aria-label="Match overs"
+                      value={gatewayCustomOvers ? '' : String(gatewayOvers)}
+                      onValueChange={(val) => {
+                        setGatewayOvers(Number(val));
+                        setGatewayCustomOvers('');
+                      }}
+                      size="sm"
+                      className="w-full"
+                      highlightClassName="bg-sky-500/35"
+                      options={[5, 10, 15, 20, 50].map((ov) => ({
+                        value: String(ov),
+                        label: `${ov} ov`
+                      }))}
+                    />
                   </div>
                   <input
                     type="number"
@@ -1358,14 +1353,30 @@ export default function ScoreboardHome() {
                   />
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={isCreatingMatch}
-                  className="w-full py-2.5 rounded-lg bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-blue-500/25 active:scale-95 transition-all duration-150"
+                {watchCodeError && (
+                  <p className="text-xs text-red-400 bg-red-950/30 p-2 rounded-lg border border-red-800/40 text-center">
+                    {watchCodeError}
+                  </p>
+                )}
+
+                <GlassActionButton
+                  type="button"
+                  material="tinted"
+                  size="md"
+                  className="w-full bg-sky-500 text-white"
+                  pendingLabel="Creating"
+                  successLabel="Created"
+                  errorLabel="Enter teams"
+                  onAction={async () => {
+                    if (!gatewayTeam1.trim() || !gatewayTeam2.trim()) {
+                      setWatchCodeError('Please enter team names for both Team 1 and Team 2.');
+                      throw new Error('Missing teams');
+                    }
+                    await handleGatewayStartMatch();
+                  }}
                 >
-                  <Play size={14} />
-                  <span>{isCreatingMatch ? 'Creating match...' : 'Create match'}</span>
-                </button>
+                  Create match
+                </GlassActionButton>
               </form>
             </div>
           )}
@@ -1423,15 +1434,17 @@ export default function ScoreboardHome() {
                         </div>
                       </div>
                       <div className="flex items-center justify-end sm:justify-start shrink-0">
-                        <button
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 flex items-center gap-1 active:scale-95 ${
+                        <GlassButton
+                          material="tinted"
+                          size="sm"
+                          className={
                             userIsCreator
-                              ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-black shadow-sm shadow-emerald-500/20'
-                              : 'bg-[#1a1e28] hover:bg-[#232836] text-sky-300 border border-sky-500/30'
-                          }`}
+                              ? 'bg-emerald-500 text-black'
+                              : 'bg-white/10 text-sky-300'
+                          }
                         >
                           {userIsCreator ? 'Continue scoring' : 'Watch live'}
-                        </button>
+                        </GlassButton>
                       </div>
                     </div>
                   );
@@ -1650,52 +1663,66 @@ export default function ScoreboardHome() {
                 </div>
               )}
 
-              {/* Standard Bat Runs Grid */}
-              <div className="grid grid-cols-6 gap-1.5 mb-2">
+              {/* Standard Bat Runs Grid (Liquid Glass Buttons, >= 8px gap) */}
+              <div className="grid grid-cols-6 gap-2 mb-2">
                 {[0, 1, 2, 3].map((r) => (
-                  <button
+                  <GlassButton
                     key={r}
+                    material="tinted"
+                    size="md"
                     onClick={() => recordDelivery({ runsBat: r })}
-                    className="py-2 rounded-lg bg-[#292a2d] hover:bg-[#3c4043] text-white font-mono text-sm font-semibold border border-[#3c4043] active:scale-90 transition-all duration-100"
+                    className="w-full !px-0 rounded-xl bg-white/10 text-white font-mono"
                   >
                     {r}
-                  </button>
+                  </GlassButton>
                 ))}
-                <button
+                <GlassButton
+                  material="tinted"
+                  size="md"
                   onClick={() => recordDelivery({ runsBat: 4 })}
-                  className="py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-mono text-sm font-bold shadow-[0_0_12px_rgba(59,130,246,0.3)] border border-blue-400/40 active:scale-90 transition-all duration-100"
+                  className="w-full !px-0 rounded-xl bg-blue-600 text-white font-mono"
                 >
                   4
-                </button>
-                <button
+                </GlassButton>
+                <GlassButton
+                  material="tinted"
+                  size="md"
                   onClick={() => recordDelivery({ runsBat: 6 })}
-                  className="py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-mono text-sm font-bold shadow-[0_0_12px_rgba(168,85,247,0.3)] border border-purple-400/40 active:scale-90 transition-all duration-100"
+                  className="w-full !px-0 rounded-xl bg-purple-600 text-white font-mono"
                 >
                   6
-                </button>
+                </GlassButton>
               </div>
 
               {/* Extras & Wicket Row */}
-              <div className="grid grid-cols-4 gap-1.5 mb-2">
-                <button
+              <div className="grid grid-cols-4 gap-2 mb-2">
+                <GlassButton
+                  material="tinted"
+                  size="md"
                   onClick={() => setActiveDrawer(activeDrawer === 'NO_BALL' ? null : 'NO_BALL')}
-                  className="py-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-semibold text-xs border border-amber-500/30 active:scale-95 transition-all"
+                  className="w-full !px-0 rounded-xl bg-amber-500/25 text-amber-200"
                 >
                   NB
-                </button>
-                <button
+                </GlassButton>
+                <GlassButton
+                  material="tinted"
+                  size="md"
                   onClick={() => setActiveDrawer(activeDrawer === 'WIDE' ? null : 'WIDE')}
-                  className="py-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-semibold text-xs border border-amber-500/30 active:scale-95 transition-all"
+                  className="w-full !px-0 rounded-xl bg-amber-500/25 text-amber-200"
                 >
                   WD
-                </button>
-                <button
+                </GlassButton>
+                <GlassButton
+                  material="tinted"
+                  size="md"
                   onClick={() => setActiveDrawer(activeDrawer === 'BYES' ? null : 'BYES')}
-                  className="py-2 rounded-lg bg-[#292a2d] hover:bg-[#3c4043] text-[#e8eaed] font-semibold text-xs border border-[#3c4043] active:scale-95 transition-all"
+                  className="w-full !px-0 rounded-xl bg-white/10 text-white"
                 >
                   Byes
-                </button>
-                <button
+                </GlassButton>
+                <GlassButton
+                  material="tinted"
+                  size="md"
                   onClick={() => {
                     if (matchResult) {
                       showToast('Match is already completed');
@@ -1745,19 +1772,36 @@ export default function ScoreboardHome() {
                       }
                     }
                   }}
-                  className="py-2 rounded-lg bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white font-bold text-xs border border-red-400/40 active:scale-95 transition-all uppercase"
+                  className="w-full !px-0 rounded-xl bg-rose-600 text-white uppercase tracking-wide"
                 >
                   Wicket
-                </button>
+                </GlassButton>
               </div>
 
-              {/* Control Row */}
-              <div className="grid grid-cols-5 gap-1.5 text-[11px]">
-                <button onClick={() => setIsBat1Striker(prev => !prev)} className="py-1.5 rounded-lg bg-[#292a2d] hover:bg-[#3c4043] text-[#9aa0a6] hover:text-white border border-[#3c4043] active:scale-95 transition-all">Swap</button>
-                <button onClick={handleUndo} className="py-1.5 rounded-lg bg-[#292a2d] hover:bg-[#3c4043] text-[#9aa0a6] hover:text-white border border-[#3c4043] active:scale-95 transition-all">Undo</button>
-                <button onClick={handleSwitchInnings} className="py-1.5 rounded-lg bg-[#292a2d] hover:bg-[#3c4043] text-sky-400 font-semibold border border-sky-500/30 active:scale-95 transition-all">{currentInnings === 1 ? 'End Inn' : 'Finish'}</button>
-                <button onClick={() => setActiveDrawer(activeDrawer === 'SETTINGS' ? null : 'SETTINGS')} className="py-1.5 rounded-lg bg-[#292a2d] hover:bg-[#3c4043] text-[#9aa0a6] hover:text-white border border-[#3c4043] active:scale-95 transition-all">Settings</button>
-                <button onClick={() => { if (window.confirm('Reset this match to zero?')) createNewCleanMatch(team1, team2, maxOvers); }} className="py-1.5 rounded-lg bg-[#292a2d] hover:bg-[#3c4043] text-red-400 border border-red-500/20 active:scale-95 transition-all">Reset</button>
+              {/* Control Row (Liquid Glass Button Group) */}
+              <div className="flex justify-center">
+                <GlassButtonGroup
+                  aria-label="Scorer utilities"
+                  size="sm"
+                  material="tinted"
+                  className="w-full justify-between bg-white/10 text-white"
+                >
+                  <GlassButtonGroupItem onClick={() => setIsBat1Striker(prev => !prev)}>
+                    Swap
+                  </GlassButtonGroupItem>
+                  <GlassButtonGroupItem onClick={handleUndo}>
+                    Undo
+                  </GlassButtonGroupItem>
+                  <GlassButtonGroupItem onClick={handleSwitchInnings}>
+                    {currentInnings === 1 ? 'End Inn' : 'Finish'}
+                  </GlassButtonGroupItem>
+                  <GlassButtonGroupItem onClick={() => setActiveDrawer(activeDrawer === 'SETTINGS' ? null : 'SETTINGS')}>
+                    Settings
+                  </GlassButtonGroupItem>
+                  <GlassButtonGroupItem onClick={() => { if (window.confirm('Reset this match to zero?')) createNewCleanMatch(team1, team2, maxOvers); }}>
+                    Reset
+                  </GlassButtonGroupItem>
+                </GlassButtonGroup>
               </div>
             </div>
           }
