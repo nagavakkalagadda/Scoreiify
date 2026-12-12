@@ -502,19 +502,18 @@ export default function GoogleMatchView({
         </div>
       )}
 
-      {/* Primary 3-Tab Bar: Summary | Scorecard | Commentary (Liquid Glass Lens) */}
-      <div className="px-4 py-2.5 bg-[#161b26] border-t border-b border-white/[0.08] flex justify-center">
+      {/* Primary 2-Tab Bar: Summary (Left) | Scorecard (Right) */}
+      <div className="px-4 py-2.5 bg-[#161b26] border-t border-b border-white/[0.08]">
         <GlassTabs
           aria-label="Match sections"
           value={activeTab}
           onValueChange={setActiveTab}
           size="md"
-          className="w-full"
+          className="flex w-full justify-between"
           highlightClassName="bg-white/20"
           options={[
             { value: 'SUMMARY', label: 'Summary' },
-            { value: 'SCORECARD', label: 'Scorecard' },
-            { value: 'COMMENTARY', label: 'Commentary' }
+            { value: 'SCORECARD', label: 'Scorecard' }
           ]}
         />
       </div>
@@ -860,101 +859,6 @@ export default function GoogleMatchView({
                   </div>
                 )}
               </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* TAB 3: COMMENTARY */}
-      {activeTab === 'COMMENTARY' && (
-        <div className="bg-[#202124]">
-          {commentaryOvers.length === 0 ? (
-            <div className="p-8 text-center text-xs text-[#9aa0a6]">
-              Ball-by-ball commentary will appear here as deliveries are bowled.
-            </div>
-          ) : (
-            <div className="divide-y divide-[#3c4043]">
-              {commentaryOvers.map((ov, idx) => (
-                <div key={idx}>
-                  {/* Elevated Over Summary Header Card */}
-                  <div className="bg-[#292a2d] px-4 py-3 border-b border-[#3c4043] space-y-2">
-                    <div className="flex items-center justify-between text-xs font-semibold text-[#e8eaed]">
-                      <span>{ov.isLiveOver ? `Over ${ov.overNum} (In Progress)` : `End of over ${ov.overNum}`}</span>
-                      <span className="tabular-nums">
-                        {getTeamMeta(currentBattingTeam).short} {ov.teamScoreAtEnd}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-[#9aa0a6] flex-wrap gap-2">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span>{ov.overSum} Runs ·</span>
-                        <span className="text-[#e8eaed] font-semibold tracking-wide">
-                          {ov.deliveries?.map((d) => d.label).join(' ')}
-                        </span>
-                      </div>
-                      <div className="tabular-nums">
-                        RR: {crr} · RRR: {currentInnings === 2 && target ? rrr : '-'}
-                      </div>
-                    </div>
-
-                    {idx === 0 && (
-                      <div className="pt-2 border-t border-[#3c4043] grid grid-cols-2 gap-3 text-[11px]">
-                        <div className="space-y-0.5">
-                          <div className="flex justify-between text-[#e8eaed]">
-                            <span className="truncate">{bat1.name}</span>
-                            <span className="tabular-nums text-[#9aa0a6]">
-                              {bat1.runs}{isBat1Striker ? '*' : ''} ({bat1.balls})
-                            </span>
-                          </div>
-                          <div className="flex justify-between text-[#e8eaed]">
-                            <span className="truncate">{bat2.name}</span>
-                            <span className="tabular-nums text-[#9aa0a6]">
-                              {bat2.runs}{!isBat1Striker ? '*' : ''} ({bat2.balls})
-                            </span>
-                          </div>
-                        </div>
-                        <div className="flex items-center justify-between text-[#e8eaed] border-l border-[#3c4043] pl-3">
-                          <span className="truncate">{ov.bowlerName}</span>
-                          <span className="tabular-nums text-[#9aa0a6]">
-                            {bowler.wickets}/{bowler.runsConceded} ({formatBowlerOvers(bowler.legalBalls)})
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Ball-by-Ball Rows (Reverse chronological inside over) */}
-                  <div className="divide-y divide-[#3c4043]/60 px-4">
-                    {[...(ov.deliveries || [])].reverse().map((del, dIdx) => {
-                      const ballNum = (ov.deliveries?.length || 1) - dIdx;
-                      const labelStr = String(del.label);
-                      const isFour = labelStr === '4';
-                      const isSix = labelStr === '6';
-                      const isWicket = labelStr === 'W' || labelStr.includes('W');
-                      let desc = `${labelStr} run${del.runsAdded === 1 ? '' : 's'}.`;
-                      if (labelStr === '0') desc = 'No run.';
-                      else if (isFour) desc = 'Four! Cracking boundary.';
-                      else if (isSix) desc = 'Six! Clean strike over the ropes.';
-                      else if (isWicket) desc = 'WICKET! Crucial breakthrough.';
-                      else if (labelStr.startsWith('WD')) desc = 'Wide ball.';
-                      else if (labelStr.startsWith('NB')) desc = 'No ball! Free hit coming up.';
-
-                      return (
-                        <div key={dIdx} className="py-3 flex items-start gap-3">
-                          <CommentaryBallChip label={del.label} />
-                          <div className="text-xs text-[#e8eaed] leading-relaxed">
-                            <span className="text-[#9aa0a6] font-mono mr-1.5">
-                              {ov.overNum - 1}.{ballNum}:
-                            </span>
-                            <span>
-                              {ov.bowlerName} to batter, {desc}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
             </div>
           )}
         </div>

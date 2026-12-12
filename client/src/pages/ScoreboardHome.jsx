@@ -1220,8 +1220,8 @@ export default function ScoreboardHome() {
             </div>
           </div>
 
-          {/* Action Tabs: Watch Live vs Start Match (Liquid Glass Tabs) */}
-          <div className="mb-6 flex justify-center">
+          {/* Action Tabs: Watch Live (Left) vs Start Match (Right) */}
+          <div className="mb-6">
             <GlassTabs
               aria-label="Match mode"
               value={gatewayTab}
@@ -1230,7 +1230,7 @@ export default function ScoreboardHome() {
                 setWatchCodeError('');
               }}
               size="lg"
-              className="w-full"
+              className="flex w-full justify-between"
               highlightClassName="bg-emerald-500/30"
               options={[
                 { value: 'WATCH', label: 'Watch match' },
