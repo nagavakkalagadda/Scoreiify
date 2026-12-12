@@ -242,7 +242,7 @@ export default function GoogleMatchView({
   // Status / Result text (Google-style centered line)
   let statusLine = '';
   if (matchResult) {
-    statusLine = matchResult.replace(/^[🏆🤝]\s*/, '');
+    statusLine = matchResult.replace(/^[\uFFFD\u{1F300}-\u{1FAFF}\s]+/u, '').trim();
   } else if (currentInnings === 2 && target) {
     if (runs >= target) {
       statusLine = `${team2} won by ${maxWicketsAllowed - wickets} wickets`;

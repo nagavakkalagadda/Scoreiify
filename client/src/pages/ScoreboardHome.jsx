@@ -1021,7 +1021,7 @@ export default function ScoreboardHome() {
     <div className="min-h-screen py-6 px-4 flex justify-center items-start bg-[#0b0d14] text-[#eef0f5]">
       {/* Toast */}
       {toastMessage && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-[#1a1e28] text-white font-medium text-xs py-2 px-4 rounded-full border border-white/[0.12] shadow-lg transition-all">
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-[#1a1e28] text-white font-medium text-xs py-2 px-4 rounded-full border border-white/[0.12] shadow-lg transition-all">
           {toastMessage}
         </div>
       )}
