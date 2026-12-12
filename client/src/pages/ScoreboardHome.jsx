@@ -13,6 +13,7 @@ import {
 } from '../services/neonDb';
 import BallBadge from '../components/BallBadge';
 import QRCodeModal from '../components/QRCodeModal';
+import GoogleMatchView from '../components/GoogleMatchView';
 import {
   RotateCcw,
   Share2,
@@ -1269,999 +1270,328 @@ export default function ScoreboardHome() {
           </div>
         </div>
       ) : (
-        /* Main Scoreboard Card */
-        <div className="w-full max-w-2xl bg-[#11141c] border border-white/[0.08] rounded-2xl p-5 sm:p-6 text-left relative">
-          
-          {/* Top Header: Match ID, QR, Load Past Match, Exit */}
-          <div className="flex items-center justify-between gap-2 mb-4 bg-[#0b0d14] p-2.5 rounded-xl border border-white/[0.08]">
-            <div className="flex items-center gap-2 flex-wrap">
-              <button
-                onClick={() => {
-                  setIsGatewayView(true);
-                  setSearchParams({});
-                  refreshSavedMatches();
-                }}
-                className="px-2.5 py-1 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#eef0f5] transition-colors duration-150 flex items-center gap-1.5 text-xs font-medium"
-                title="Return to match list"
-              >
-                <ArrowLeft size={13} />
-                <span>Exit</span>
-              </button>
-              <span className="text-xs font-mono text-[#a3a9b8] bg-[#1a1e28] px-2 py-0.5 rounded border border-white/[0.06]">
-                {matchCode || 'MATCH'}
-              </span>
-              <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span>Live</span>
-              </div>
-              <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
-                !isAuthorizedCreator || isSpectatorMode
-                  ? 'text-amber-300 bg-amber-950/30 border-amber-800/40'
-                  : 'text-sky-300 bg-sky-950/30 border-sky-800/40'
-              }`}>
-                {!isAuthorizedCreator ? 'Spectator' : (isSpectatorMode ? 'Spectator preview' : 'Host scorer')}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              {isAuthorizedCreator && (
-                <button
-                  onClick={() => {
-                    const next = !isSpectatorMode;
-                    setIsSpectatorMode(next);
-                    if (next) setSearchParams({ m: matchCode, role: 'spectator' });
-                    else setSearchParams({ m: matchCode });
-                    showToast(next ? 'Viewing spectator preview' : 'Back to scorer controls');
-                  }}
-                  className="px-2.5 py-1 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#a3a9b8] hover:text-[#eef0f5] text-xs font-medium transition-colors duration-150"
-                  title={isSpectatorMode ? 'Return to scorer controls' : 'Preview as spectator'}
-                >
-                  {isSpectatorMode ? 'Scorer controls' : 'Preview'}
-                </button>
-              )}
-              <button
-                onClick={handleOpenPastMatches}
-                className="px-2.5 py-1 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#a3a9b8] hover:text-[#eef0f5] text-xs font-medium transition-colors duration-150 flex items-center gap-1"
-                title="View past match scorecards"
-              >
-                <History size={13} />
-                <span className="hidden sm:inline">History</span>
-              </button>
-              <button
-                onClick={() => setIsQRModalOpen(true)}
-                className="p-1.5 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#a3a9b8] hover:text-[#eef0f5] transition-colors duration-150"
-                title="Share match QR code"
-              >
-                <QrCode size={14} />
-              </button>
-              <Link
-                to={`/live/${matchCode}`}
-                target="_blank"
-                className="p-1.5 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#a3a9b8] hover:text-[#eef0f5] transition-colors duration-150"
-                title="Open public spectator view"
-              >
-                <Eye size={14} />
-              </Link>
-            </div>
-          </div>
-
-          {/* Celebratory Match Result Banner */}
-          {matchResult && (
-            <div className="bg-emerald-950/40 border border-emerald-500/30 text-emerald-300 font-medium text-xs sm:text-sm py-2 px-3 rounded-xl mb-3 text-center flex items-center justify-center gap-2">
-              <Check size={16} />
-              <span>{matchResult}</span>
-            </div>
-          )}
-
-          {/* Super Over Banner */}
-          {isSuperOver && (
-            <div className="bg-purple-950/40 border border-purple-500/30 text-purple-300 font-medium text-xs py-2 px-3 rounded-xl mb-3 flex items-center justify-center gap-1.5">
-              <span>Super over #{superOverNumber} • 1 over limit</span>
-            </div>
-          )}
-
-          {/* Free Hit Banner */}
-          {isFreeHit && (
-            <div className="bg-amber-950/40 border border-amber-500/30 text-amber-300 font-medium text-xs py-2 px-3 rounded-xl mb-3 flex items-center justify-center gap-1.5">
-              <span>Free hit ball</span>
-            </div>
-          )}
-
-          {/* Match Header */}
-          <div className="bg-[#0b0d14] rounded-xl p-3 mb-3 border border-white/[0.08]">
-            <div className="flex items-center justify-between text-xs mb-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  className={`font-semibold text-white ${!isSpectatorMode ? 'cursor-pointer hover:underline' : ''}`}
-                  onClick={() => {
-                    if (isSpectatorMode) return;
-                    setRenameTarget('team1');
-                    setRenameValue(team1);
-                    setActiveDrawer('RENAME');
-                  }}
-                >
-                  {currentBattingTeam}
-                </span>
-                <span className="text-[10px] font-mono text-[#a3a9b8] bg-[#1a1e28] px-1.5 py-0.5 rounded border border-white/[0.06]">
-                  Batting
-                </span>
-                <span className="text-[#7a8296]">vs</span>
-                <span
-                  className={`font-medium text-[#a3a9b8] ${!isSpectatorMode ? 'cursor-pointer hover:underline' : ''}`}
-                  onClick={() => {
-                    if (isSpectatorMode) return;
-                    setRenameTarget('team2');
-                    setRenameValue(team2);
-                    setActiveDrawer('RENAME');
-                  }}
-                >
-                  {currentBowlingTeam}
-                </span>
-              </div>
-              <div className="text-[11px] font-mono text-[#7a8296]">
-                {isSuperOver ? `Super over #${superOverNumber}` : `${currentInnings === 1 ? '1st' : '2nd'} innings`} • Max {isSuperOver ? '1' : maxOvers} ov
-              </div>
-            </div>
-          </div>
-
-          {/* Main Scoreboard Display (The Moment) */}
-          <div className="bg-[#0b0d14] rounded-xl p-5 mb-3 border border-white/[0.08] text-center shadow-inner relative overflow-hidden">
-            <div className="font-mono font-bold text-5xl text-[#00E599] drop-shadow-[0_0_24px_rgba(0,229,153,0.35)] tracking-tight tabular-nums mb-1">
-              {runs} <span className="text-[#7a8296] font-normal text-4xl">/</span> {wickets}
-            </div>
-            <div className="text-xs text-[#a3a9b8] font-mono mb-3">
-              {Math.floor(legalBalls / 6)}.{legalBalls % 6} <span className="text-[#7a8296]">/ {isSuperOver ? 1 : maxOvers} ov</span>
-            </div>
-            <div className="flex items-center justify-center gap-6 text-xs font-mono text-[#a3a9b8] pt-2.5 border-t border-white/[0.06]">
-              <div>
-                <span className="text-[#7a8296] mr-1 font-sans">CRR</span>
-                <span className="text-cyan-400 font-semibold">{crr}</span>
-              </div>
-              {currentInnings === 2 && target && (
-                <div>
-                  <span className="text-[#7a8296] mr-1 font-sans">RRR</span>
-                  <span className="text-amber-400 font-semibold">{rrr}</span>
-                </div>
-              )}
-              <div>
-                <span className="text-[#7a8296] mr-1 font-sans">Extras</span>
-                <span className="text-white font-medium">{extrasTotal}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* 2nd Innings Target Banner */}
-          {currentInnings === 2 && target && (
-            <div className="bg-[#161a24] border border-white/[0.08] rounded-xl p-2.5 mb-3 text-center text-xs">
-              <span className="text-[#7a8296] font-mono mr-2">Target {target}</span>
-              <span className="text-white font-medium">
-                {runs >= target ? (
-                  `${currentBattingTeam} won by ${maxWicketsAllowed - wickets} wickets`
-                ) : (
-                  `Need ${Math.max(0, target - runs)} runs from ${Math.max(0, totalBallsInMatch - legalBalls)} balls`
-                )}
-              </span>
-            </div>
-          )}
-
-          {/* Active Batsmen & Bowler Tracker */}
-          <div className="bg-[#0b0d14] border border-white/[0.08] rounded-xl p-3 mb-3 text-xs space-y-2">
-            {/* Batter 1 */}
-            <div className="flex justify-between items-center py-1 border-b border-white/[0.06]">
-              <div className="flex items-center gap-1.5">
-                <span className={`w-2 h-2 rounded-full bg-emerald-400 ${isBat1Striker ? 'opacity-100 shadow-[0_0_8px_#10b981] animate-pulse' : 'opacity-0'}`} />
-                <span
-                  onClick={() => {
-                    if (isSpectatorMode) return;
-                    setRenameTarget('bat1');
-                    setRenameValue(bat1.name);
-                    setActiveDrawer('RENAME');
-                  }}
-                  className={`font-medium text-white ${!isSpectatorMode ? 'cursor-pointer hover:underline' : ''}`}
-                >
-                  {bat1.name}
-                </span>
-              </div>
-              <div className="font-mono text-[#a3a9b8] tabular-nums">
-                <span className="text-white font-medium">{bat1.runs}</span>
-                <span className="text-[#7a8296]"> ({bat1.balls})</span>
-                <span className="mx-1.5 text-white/[0.12]">•</span>
-                <span>4s: {bat1.fours}</span>
-                <span className="ml-1.5">6s: {bat1.sixes}</span>
-                <span className="mx-1.5 text-white/[0.12]">•</span>
-                <span>SR: {bat1.balls > 0 ? ((bat1.runs / bat1.balls) * 100).toFixed(1) : '0.0'}</span>
-              </div>
-            </div>
-
-            {/* Batter 2 */}
-            <div className="flex justify-between items-center py-1 border-b border-white/[0.06]">
-              <div className="flex items-center gap-1.5">
-                <span className={`w-2 h-2 rounded-full bg-emerald-400 ${!isBat1Striker ? 'opacity-100 shadow-[0_0_8px_#10b981] animate-pulse' : 'opacity-0'}`} />
-                <span
-                  onClick={() => {
-                    if (isSpectatorMode) return;
-                    setRenameTarget('bat2');
-                    setRenameValue(bat2.name);
-                    setActiveDrawer('RENAME');
-                  }}
-                  className={`font-medium text-white ${!isSpectatorMode ? 'cursor-pointer hover:underline' : ''}`}
-                >
-                  {bat2.name}
-                </span>
-              </div>
-              <div className="font-mono text-[#a3a9b8] tabular-nums">
-                <span className="text-white font-medium">{bat2.runs}</span>
-                <span className="text-[#7a8296]"> ({bat2.balls})</span>
-                <span className="mx-1.5 text-white/[0.12]">•</span>
-                <span>4s: {bat2.fours}</span>
-                <span className="ml-1.5">6s: {bat2.sixes}</span>
-                <span className="mx-1.5 text-white/[0.12]">•</span>
-                <span>SR: {bat2.balls > 0 ? ((bat2.runs / bat2.balls) * 100).toFixed(1) : '0.0'}</span>
-              </div>
-            </div>
-
-            {/* Bowler */}
-            <div className="flex justify-between items-center pt-1">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-mono text-[#7a8296]">BOWL</span>
-                <span
-                  onClick={() => {
-                    if (isSpectatorMode) return;
-                    setRenameTarget('bowler');
-                    setRenameValue(bowler.name);
-                    setActiveDrawer('RENAME');
-                  }}
-                  className={`font-medium text-white ${!isSpectatorMode ? 'cursor-pointer hover:underline' : ''}`}
-                >
-                  {bowler.name}
-                </span>
-              </div>
-              <div className="font-mono text-[#a3a9b8] tabular-nums">
-                <span>{Math.floor(bowler.legalBalls / 6)}.{bowler.legalBalls % 6} ov</span>
-                <span className="mx-1.5 text-white/[0.12]">•</span>
-                <span>{bowler.runsConceded} r</span>
-                <span className="mx-1.5 text-white/[0.12]">•</span>
-                <span className="text-white font-medium">{bowler.wickets} w</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Current Over Live Ribbon with Over Sum */}
-          <div className="bg-[#0b0d14] rounded-xl p-3 mb-3 border border-white/[0.08]">
-            <div className="flex justify-between items-center mb-2 text-xs">
-              <span className="text-[#7a8296] font-mono">
-                Over {Math.floor(legalBalls / 6) + 1}
-              </span>
-              <span className="text-xs font-mono text-[#a3a9b8]">
-                {currentOverSum} runs
-              </span>
-            </div>
-            <div className="flex gap-1.5 flex-wrap items-center min-h-[28px]">
-              {currentOverDeliveries.length === 0 ? (
-                <span className="text-xs text-[#7a8296]">Waiting for delivery</span>
-              ) : (
-                currentOverDeliveries.map((del, idx) => (
-                  <BallBadge key={idx} badge={del.label} isFreeHit={del.isFreeHit} size="sm" />
-                ))
-              )}
-            </div>
-          </div>
-
-        {/* Drawers: Past Matches */}
-        {activeDrawer === 'PAST_MATCHES' && (
-          <div className="bg-[#0b0d14] border border-white/[0.12] rounded-xl p-4 mb-3 text-left space-y-3">
-            <div className="flex justify-between items-center">
-              <span className="text-xs font-medium text-white">
-                Match history & past scorecards
-              </span>
-              <button onClick={() => setActiveDrawer(null)} className="text-[#7a8296] hover:text-white">✕</button>
-            </div>
-
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={searchCodeInput}
-                onChange={(e) => setSearchCodeInput(e.target.value.toUpperCase().slice(0, 6))}
-                placeholder="6-character match ID"
-                maxLength={6}
-                className="flex-1 px-3 py-1.5 bg-[#11141c] border border-white/[0.08] rounded-lg text-xs font-mono text-white placeholder:text-[#7a8296]/50 uppercase focus:outline-none focus:border-emerald-500"
-              />
-              <button
-                onClick={() => { if (searchCodeInput) handleLoadSelectedMatch(searchCodeInput); }}
-                className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-black font-medium text-xs rounded-lg transition-colors duration-150"
-              >
-                Load
-              </button>
-            </div>
-
-            <div className="max-h-48 overflow-y-auto space-y-1.5 pt-1 pr-0.5">
-              {pastMatchesList.length === 0 ? (
-                <p className="text-xs text-[#7a8296] text-center py-3">No previously saved matches found</p>
-              ) : (
-                pastMatchesList.map(pm => (
-                  <button
-                    key={pm.id}
-                    onClick={() => handleLoadSelectedMatch(pm.matchCode)}
-                    className="w-full text-left p-2.5 rounded-lg bg-[#11141c] hover:bg-[#161a24] border border-white/[0.06] flex justify-between items-center text-xs transition-colors duration-150"
-                  >
-                    <div>
-                      <span className="font-medium text-white block">{pm.teamAName} vs {pm.teamBName}</span>
-                      <span className="text-[10px] text-[#7a8296] font-mono">{pm.resultSummary || `${pm.format} • ${pm.status}`}</span>
-                    </div>
-                    <span className="font-mono text-[11px] text-[#a3a9b8] bg-[#1a1e28] px-1.5 py-0.5 rounded border border-white/[0.06]">{pm.matchCode}</span>
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Drawers: No Ball */}
-        {activeDrawer === 'NO_BALL' && (
-          <div className="bg-[#0b0d14] border border-white/[0.12] rounded-xl p-3 mb-3 text-left">
-            <div className="flex justify-between items-center text-xs text-[#a3a9b8] mb-2 font-mono">
-              <span>No-ball (1 run penalty + bat runs) → Free hit</span>
-              <button onClick={() => setActiveDrawer(null)} className="text-[#7a8296] hover:text-white">✕</button>
-            </div>
-            <div className="grid grid-cols-4 gap-1.5">
-              {[0, 1, 2, 3, 4, 5, 6].map((r) => (
-                <button
-                  key={r}
-                  onClick={() => recordDelivery({ runsBat: r, extraType: 'NO_BALL', runsExtras: 1 })}
-                  className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#fde68a] font-mono text-xs border border-white/[0.06] transition-colors duration-150"
-                >
-                  {r === 0 ? 'NB' : `NB+${r}`} ({r + 1})
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Drawers: Wide */}
-        {activeDrawer === 'WIDE' && (
-          <div className="bg-[#0b0d14] border border-white/[0.12] rounded-xl p-3 mb-3 text-left">
-            <div className="flex justify-between items-center text-xs text-[#a3a9b8] mb-2 font-mono">
-              <span>Wide ball penalty</span>
-              <button onClick={() => setActiveDrawer(null)} className="text-[#7a8296] hover:text-white">✕</button>
-            </div>
-            <div className="grid grid-cols-5 gap-1.5">
-              {[1, 2, 3, 4, 5].map((w) => (
-                <button
-                  key={w}
-                  onClick={() => recordDelivery({ runsBat: 0, extraType: 'WIDE', runsExtras: w })}
-                  className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#fde68a] font-mono text-xs border border-white/[0.06] transition-colors duration-150"
-                >
-                  {w === 1 ? 'WD' : `WD+${w - 1}`} ({w})
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Drawers: Byes */}
-        {activeDrawer === 'BYES' && (
-          <div className="bg-[#0b0d14] border border-white/[0.12] rounded-xl p-3 mb-3 text-left">
-            <div className="flex justify-between items-center text-xs text-[#a3a9b8] mb-2 font-mono">
-              <span>Byes and leg byes</span>
-              <button onClick={() => setActiveDrawer(null)} className="text-[#7a8296] hover:text-white">✕</button>
-            </div>
-            <div className="grid grid-cols-4 gap-1.5">
-              {[1, 2, 3, 4].map((b) => (
-                <button
-                  key={`b-${b}`}
-                  onClick={() => recordDelivery({ runsBat: 0, extraType: 'BYE', runsExtras: b })}
-                  className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#eef0f5] font-mono text-xs border border-white/[0.06] transition-colors duration-150"
-                >
-                  Bye {b}
-                </button>
-              ))}
-              {[1, 2, 3, 4].map((lb) => (
-                <button
-                  key={`lb-${lb}`}
-                  onClick={() => recordDelivery({ runsBat: 0, extraType: 'LEG_BYE', runsExtras: lb })}
-                  className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#eef0f5] font-mono text-xs border border-white/[0.06] transition-colors duration-150"
-                >
-                  LB {lb}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Drawers: Rename */}
-        {activeDrawer === 'RENAME' && (
-          <div className="bg-[#0b0d14] border border-white/[0.12] rounded-xl p-3 mb-3 text-left">
-            <div className="flex justify-between items-center text-xs text-[#a3a9b8] mb-2">
-              <span>Rename {renameTarget}</span>
-              <button onClick={() => setActiveDrawer(null)} className="text-[#7a8296] hover:text-white">✕</button>
-            </div>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={renameValue}
-                onChange={(e) => setRenameValue(e.target.value)}
-                autoFocus
-                className="flex-1 px-3 py-1.5 bg-[#11141c] border border-white/[0.08] rounded-lg text-white text-xs focus:outline-none focus:border-emerald-500"
-              />
-              <button
-                onClick={() => {
-                  if (renameTarget === 'team1') setTeam1(renameValue);
-                  else if (renameTarget === 'team2') setTeam2(renameValue);
-                  else if (renameTarget === 'bat1') setBat1(prev => ({ ...prev, name: renameValue }));
-                  else if (renameTarget === 'bat2') setBat2(prev => ({ ...prev, name: renameValue }));
-                  else if (renameTarget === 'bowler') switchBowler(renameValue);
-                  setActiveDrawer(null);
-                  showToast('Name updated');
-                }}
-                className="px-4 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-black font-medium text-xs rounded-lg transition-colors duration-150"
-              >
-                Save
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Drawers: Settings */}
-        {activeDrawer === 'SETTINGS' && (
-          <div className="bg-[#0b0d14] border border-white/[0.12] rounded-xl p-4 mb-3 text-left space-y-3">
-            <div className="flex justify-between items-center text-xs font-medium text-white">
-              <span>Match settings</span>
-              <button onClick={() => setActiveDrawer(null)} className="text-[#7a8296] hover:text-white">✕</button>
-            </div>
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div>
-                <label className="text-[#a3a9b8] block mb-1">Batting team</label>
-                <input
-                  type="text"
-                  value={team1}
-                  onChange={(e) => setTeam1(e.target.value)}
-                  className="w-full py-1.5 px-2.5 bg-[#11141c] rounded-lg border border-white/[0.08] text-white text-xs focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-              <div>
-                <label className="text-[#a3a9b8] block mb-1">Bowling team</label>
-                <input
-                  type="text"
-                  value={team2}
-                  onChange={(e) => setTeam2(e.target.value)}
-                  className="w-full py-1.5 px-2.5 bg-[#11141c] rounded-lg border border-white/[0.08] text-white text-xs focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-            </div>
-            <div className="text-xs">
-              <label className="text-[#a3a9b8] block mb-1">Maximum overs</label>
-              <input
-                type="number"
-                value={maxOvers}
-                onChange={(e) => setMaxOvers(parseInt(e.target.value, 10) || 20)}
-                className="w-full py-1.5 px-2.5 bg-[#11141c] rounded-lg border border-white/[0.08] text-white text-xs font-mono focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-            <button
-              onClick={() => { setActiveDrawer(null); showToast('Settings applied'); }}
-              className="w-full py-2 bg-emerald-500 hover:bg-emerald-600 text-black font-medium text-xs rounded-lg transition-colors duration-150"
-            >
-              Apply settings
-            </button>
-          </div>
-        )}
-
-        {/* Scoring Keypad (Scorer Mode Only) vs Live Broadcast Ribbon (Spectator Mode) */}
-        {isSpectatorMode ? (
-          <div className="bg-[#0b0d14] border border-white/[0.08] rounded-xl p-4 mb-3">
-            {/* Top row: Status header */}
-            <div className="flex items-center justify-between gap-2 flex-wrap mb-2 pb-2 border-b border-white/[0.06]">
-              <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span className="text-xs font-medium text-white">
-                  Live spectator broadcast
-                </span>
-                <span className="text-[10px] font-mono text-[#7a8296] bg-[#1a1e28] px-1.5 py-0.5 rounded border border-white/[0.06]">
-                  Read-only
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#7a8296]">
-                <Radio size={12} className="text-emerald-400" />
-                <span>Cloud synced</span>
-              </div>
-            </div>
-
-            <p className="text-[11px] text-[#7a8296] mb-3 text-left">
-              Watching live ball-by-ball commentary and both-innings scorecards in real time. Scorer controls are locked to the match host.
-            </p>
-
-            {/* Action buttons grid */}
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                onClick={handleWhatsAppShare}
-                className="py-2.5 px-3 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-all duration-150"
-              >
-                <Share2 size={13} />
-                <span>Share</span>
-              </button>
-              <button
-                onClick={() => setIsQRModalOpen(true)}
-                className="py-2.5 px-3 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-all duration-150"
-              >
-                <QrCode size={13} />
-                <span>Match QR</span>
-              </button>
-              <button
-                onClick={async () => {
-                  if (matchCode) {
-                    const m = await fetchMatchByCode(matchCode);
-                    if (m) loadMatchIntoState(m);
-                    showToast('Scorecard updated');
-                  }
-                }}
-                className="py-2.5 px-3 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-all duration-150"
-              >
-                <RefreshCw size={13} />
-                <span>Refresh</span>
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
-            {/* Standard Bat Runs Grid */}
-            <div className="grid grid-cols-6 gap-1.5 mb-2">
-              {[0, 1, 2, 3].map((r) => (
-                <button
-                  key={r}
-                  onClick={() => recordDelivery({ runsBat: r })}
-                  className="py-2.5 rounded-lg bg-[#1a1e28] hover:bg-[#232836] active:bg-[#2b3243] text-white font-mono text-sm font-semibold border border-white/[0.08] hover:border-white/20 active:scale-90 transition-all duration-100"
-                >
-                  {r}
-                </button>
-              ))}
-              <button
-                onClick={() => recordDelivery({ runsBat: 4 })}
-                className="py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-mono text-sm font-bold shadow-[0_0_12px_rgba(59,130,246,0.35)] border border-blue-400/40 active:scale-90 transition-all duration-100"
-              >
-                4
-              </button>
-              <button
-                onClick={() => recordDelivery({ runsBat: 6 })}
-                className="py-2.5 rounded-lg bg-purple-600 hover:bg-purple-500 active:bg-purple-700 text-white font-mono text-sm font-bold shadow-[0_0_12px_rgba(168,85,247,0.35)] border border-purple-400/40 active:scale-90 transition-all duration-100"
-              >
-                6
-              </button>
-            </div>
-
-            {/* Advanced Extras Row */}
-            <div className="grid grid-cols-3 gap-1.5 mb-2">
-              <button
-                onClick={() => setActiveDrawer(activeDrawer === 'NO_BALL' ? null : 'NO_BALL')}
-                className="py-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-semibold text-xs border border-amber-500/30 hover:border-amber-400/50 active:scale-95 transition-all duration-150"
-              >
-                No ball (NB)
-              </button>
-              <button
-                onClick={() => setActiveDrawer(activeDrawer === 'WIDE' ? null : 'WIDE')}
-                className="py-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-semibold text-xs border border-amber-500/30 hover:border-amber-400/50 active:scale-95 transition-all duration-150"
-              >
-                Wide (WD)
-              </button>
-              <button
-                onClick={() => setActiveDrawer(activeDrawer === 'BYES' ? null : 'BYES')}
-                className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#eef0f5] font-semibold text-xs border border-white/[0.08] hover:border-white/20 active:scale-95 transition-all duration-150"
-              >
-                Byes / LB
-              </button>
-            </div>
-
-            {/* Wicket Button with Strict 11-Player Rule */}
-            <button
-              onClick={() => {
-                if (matchResult) {
-                  showToast('Match is already completed');
-                  return;
-                }
-                const currentDismissedCount = dismissedBatsmen.length;
-                const isLastWicket = (wickets + 1) >= maxWicketsAllowed;
-
-                const dismissed = isBat1Striker ? bat1 : bat2;
-                const newDismissedEntry = {
-                  name: dismissed.name,
-                  runs: dismissed.runs,
-                  balls: dismissed.balls + 1,
-                  fours: dismissed.fours,
-                  sixes: dismissed.sixes,
-                  howOut: 'c & b Bowler'
-                };
-                const updatedDismissedList = [...dismissedBatsmen, newDismissedEntry];
-                setDismissedBatsmen(updatedDismissedList);
-
-                if (isLastWicket) {
-                  recordDelivery({
-                    isWicket: true,
-                    wicketType: 'BOWLED',
-                    incomingDismissedList: updatedDismissedList
-                  });
-                  showToast('All out');
-                } else {
-                  const nextBatter = prompt('Wicket. Enter new batter name:', `Batter ${currentDismissedCount + 3}`);
-                  if (nextBatter !== null) {
-                    const newBatterObj = {
-                      name: nextBatter.trim() || `Batter ${currentDismissedCount + 3}`,
-                      runs: 0,
-                      balls: 0,
-                      fours: 0,
-                      sixes: 0,
-                      howOut: 'not out'
-                    };
-                    if (isBat1Striker) setBat1(newBatterObj);
-                    else setBat2(newBatterObj);
-
-                    recordDelivery({
-                      isWicket: true,
-                      wicketType: 'BOWLED',
-                      incomingDismissedList: updatedDismissedList
-                    });
-                  }
-                }
-              }}
-              className="w-full py-2.5 mb-2 rounded-lg bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 active:from-red-700 active:to-rose-800 text-white font-bold text-xs shadow-[0_0_16px_rgba(239,68,68,0.35)] border border-red-400/40 active:scale-95 transition-all duration-100 tracking-wide uppercase"
-            >
-              Wicket
-            </button>
-
-            {/* Control Buttons */}
-            <div className="grid grid-cols-3 gap-1.5 mb-3 text-xs">
-              <button onClick={() => setIsBat1Striker(prev => !prev)} className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#a3a9b8] hover:text-white border border-white/[0.06] active:scale-95 transition-all duration-100">Swap strike</button>
-              <button onClick={handleUndo} className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#a3a9b8] hover:text-white border border-white/[0.06] active:scale-95 transition-all duration-100">Undo</button>
-              <button onClick={handleWhatsAppShare} className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-emerald-400 border border-emerald-500/20 active:scale-95 transition-all duration-100">Share</button>
-              <button onClick={handleSwitchInnings} className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-sky-400 font-semibold border border-sky-500/20 active:scale-95 transition-all duration-100">{currentInnings === 1 ? 'End innings' : 'Finish match'}</button>
-              <button onClick={() => setActiveDrawer('SETTINGS')} className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-[#a3a9b8] hover:text-white border border-white/[0.06] active:scale-95 transition-all duration-100">Settings</button>
-              <button onClick={() => { if (window.confirm('Reset this match to zero?')) createNewCleanMatch(team1, team2, maxOvers); }} className="py-2 rounded-lg bg-[#1a1e28] hover:bg-[#232836] text-red-400 border border-red-500/20 active:scale-95 transition-all duration-100">Reset</button>
-              <button onClick={handleStartSuperOver} className="col-span-3 py-2 rounded-lg bg-purple-950/40 hover:bg-purple-950/60 text-purple-200 border border-purple-800/40 font-semibold active:scale-95 transition-all duration-100">Start super over</button>
-            </div>
-          </>
-        )}
-
-        {/* Complete Over-by-Over History Log */}
-        <div className="bg-[#0b0d14] border border-white/[0.08] rounded-xl p-3 text-left mb-3">
-          <div className="flex justify-between items-center text-xs text-[#a3a9b8] mb-2 font-mono">
-            <span>Over history</span>
-            <span>{completedOvers.length} overs completed</span>
-          </div>
-          <div className="space-y-2 max-h-48 overflow-y-auto pr-0.5">
-            {completedOvers.length === 0 ? (
-              <div className="text-xs text-[#7a8296] text-center py-3">
-                Completed overs will appear here
-              </div>
-            ) : (
-              completedOvers.map((ov, i) => (
-                <div key={i} className="bg-[#11141c] border border-white/[0.06] rounded-lg p-2.5 text-xs">
-                  <div className="flex justify-between items-center mb-1.5">
-                    <span className="font-medium text-white">Over {ov.overNum} <span className="text-[#7a8296] font-normal">({ov.bowlerName})</span></span>
-                    <span className="text-[11px] font-mono text-[#a3a9b8]">{ov.overSum} runs • End: {ov.teamScoreAtEnd}</span>
+        <GoogleMatchView
+          matchCode={matchCode}
+          team1={team1}
+          team2={team2}
+          maxOvers={maxOvers}
+          isSuperOver={isSuperOver}
+          superOverNumber={superOverNumber}
+          matchResult={matchResult}
+          currentInnings={currentInnings}
+          target={target}
+          runs={runs}
+          wickets={wickets}
+          legalBalls={legalBalls}
+          extrasTotal={extrasTotal}
+          crr={crr}
+          rrr={rrr}
+          totalBallsInMatch={totalBallsInMatch}
+          maxWicketsAllowed={maxWicketsAllowed}
+          isFreeHit={isFreeHit}
+          bat1={bat1}
+          bat2={bat2}
+          isBat1Striker={isBat1Striker}
+          bowler={bowler}
+          dismissedBatsmen={dismissedBatsmen}
+          currentInningsBowlers={currentInningsBowlers}
+          currentOverDeliveries={currentOverDeliveries}
+          completedOvers={completedOvers}
+          innings1Data={innings1Data}
+          innings2Data={innings2Data}
+          isAuthorizedCreator={isAuthorizedCreator}
+          isSpectatorMode={isSpectatorMode}
+          onExit={() => {
+            setIsGatewayView(true);
+            setSearchParams({});
+            refreshSavedMatches();
+          }}
+          onToggleSpectator={() => {
+            const next = !isSpectatorMode;
+            setIsSpectatorMode(next);
+            if (next) setSearchParams({ m: matchCode, role: 'spectator' });
+            else setSearchParams({ m: matchCode });
+            showToast(next ? 'Viewing spectator preview' : 'Back to scorer controls');
+          }}
+          onOpenQR={() => setIsQRModalOpen(true)}
+          onShare={handleWhatsAppShare}
+          onRefresh={async () => {
+            if (matchCode) {
+              const m = await fetchMatchByCode(matchCode);
+              if (m) loadMatchIntoState(m);
+              showToast('Scorecard updated');
+            }
+          }}
+          onRenameTarget={(targetKey, currentVal) => {
+            setRenameTarget(targetKey);
+            setRenameValue(currentVal);
+            setActiveDrawer('RENAME');
+          }}
+          scorerControlsNode={
+            <div>
+              {/* Drawers: No Ball */}
+              {activeDrawer === 'NO_BALL' && (
+                <div className="bg-[#202124] border border-[#3c4043] rounded-xl p-3 mb-3 text-left">
+                  <div className="flex justify-between items-center text-xs text-[#9aa0a6] mb-2 font-mono">
+                    <span>No-ball (1 run penalty + bat runs) → Free hit</span>
+                    <button onClick={() => setActiveDrawer(null)} className="text-[#9aa0a6] hover:text-white">✕</button>
                   </div>
-                  <div className="flex gap-1 flex-wrap">
-                    {ov.deliveries?.map((d, dIdx) => (
-                      <BallBadge key={dIdx} badge={d.label} isFreeHit={d.isFreeHit} size="sm" />
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[0, 1, 2, 3, 4, 5, 6].map((r) => (
+                      <button
+                        key={r}
+                        onClick={() => recordDelivery({ runsBat: r, extraType: 'NO_BALL', runsExtras: 1 })}
+                        className="py-2 rounded-lg bg-[#292a2d] hover:bg-[#3c4043] text-[#fde68a] font-mono text-xs border border-[#3c4043] active:scale-95 transition-all"
+                      >
+                        {r === 0 ? 'NB' : `NB+${r}`} ({r + 1})
+                      </button>
                     ))}
                   </div>
                 </div>
-              ))
-            )}
-          </div>
-        </div>
+              )}
 
-        {/* Full Innings Scorecard with BOTH Innings Selector */}
-        <div className="bg-[#0b0d14] border border-white/[0.08] rounded-xl p-4 text-left">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-3">
-            <span className="text-xs font-medium text-white">
-              Full scorecard
-            </span>
-
-            {/* Innings Toggle Buttons */}
-            <div className="flex items-center gap-1 bg-[#11141c] p-1 rounded-lg border border-white/[0.08] text-[11px] font-mono">
-              <button
-                onClick={() => setScorecardView('INN1')}
-                className={`px-2.5 py-1 rounded transition-colors duration-150 ${scorecardView === 'INN1' ? 'bg-[#1a1e28] text-white' : 'text-[#7a8296] hover:text-[#eef0f5]'}`}
-              >
-                1st inn
-              </button>
-              <button
-                onClick={() => setScorecardView('INN2')}
-                className={`px-2.5 py-1 rounded transition-colors duration-150 ${scorecardView === 'INN2' ? 'bg-[#1a1e28] text-white' : 'text-[#7a8296] hover:text-[#eef0f5]'}`}
-              >
-                2nd inn
-              </button>
-              <button
-                onClick={() => setScorecardView('BOTH')}
-                className={`px-2.5 py-1 rounded transition-colors duration-150 ${scorecardView === 'BOTH' ? 'bg-[#1a1e28] text-white' : 'text-[#7a8296] hover:text-[#eef0f5]'}`}
-              >
-                Both innings
-              </button>
-            </div>
-          </div>
-
-          {/* VIEW 1: 1st Innings Scorecard */}
-          {(scorecardView === 'INN1' || scorecardView === 'BOTH') && (
-            <div className="mb-4 p-3 rounded-xl bg-[#11141c] border border-white/[0.06] space-y-3">
-              <div className="flex justify-between items-center text-xs font-mono text-[#a3a9b8] border-b border-white/[0.06] pb-1.5">
-                <span className="text-white font-medium">1st Innings: {currentInnings === 1 ? currentBattingTeam : (innings1Data?.teamName || team1)}</span>
-                <span>
-                  {currentInnings === 1
-                    ? `${runs}/${wickets} (${Math.floor(legalBalls / 6)}.${legalBalls % 6} ov)`
-                    : `${innings1Data?.runs || 0}/${innings1Data?.wickets || 0} (${Math.floor((innings1Data?.legalBalls || 0) / 6)}.${(innings1Data?.legalBalls || 0) % 6} ov)`
-                  }
-                </span>
-              </div>
-
-              {/* Batting 1 */}
-              <table className="w-full text-xs text-right mb-2">
-                <thead>
-                  <tr className="text-[#7a8296] text-[10px] font-mono uppercase border-b border-white/[0.06]">
-                    <th className="text-left py-1 font-normal">Batter</th>
-                    <th className="py-1 font-normal">Dismissal</th>
-                    <th className="py-1 font-normal">R</th>
-                    <th className="py-1 font-normal">B</th>
-                    <th className="py-1 font-normal">4s</th>
-                    <th className="py-1 font-normal">6s</th>
-                    <th className="py-1 font-normal">SR</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/[0.04] font-mono text-[#eef0f5] tabular-nums">
-                  {currentInnings === 1 ? (
-                    <>
-                      {wickets >= maxWicketsAllowed ? (
-                        <tr>
-                          <td className="text-left py-1.5 font-sans font-medium text-white">
-                            {isBat1Striker ? bat2.name : bat1.name} *
-                          </td>
-                          <td className="text-left py-1.5 font-sans text-[#7a8296] text-[11px]">not out</td>
-                          <td className="font-medium text-white">{isBat1Striker ? bat2.runs : bat1.runs}</td>
-                          <td className="text-[#a3a9b8]">{isBat1Striker ? bat2.balls : bat1.balls}</td>
-                          <td className="text-[#a3a9b8]">{isBat1Striker ? bat2.fours : bat1.fours}</td>
-                          <td className="text-[#a3a9b8]">{isBat1Striker ? bat2.sixes : bat1.sixes}</td>
-                          <td className="text-emerald-400">
-                            {(isBat1Striker ? bat2.balls : bat1.balls) > 0 ? (((isBat1Striker ? bat2.runs : bat1.runs) / (isBat1Striker ? bat2.balls : bat1.balls)) * 100).toFixed(1) : '0.0'}
-                          </td>
-                        </tr>
-                      ) : (
-                        <>
-                          <tr>
-                            <td className="text-left py-1.5 font-sans font-medium text-white">{bat1.name} {isBat1Striker ? '*' : ''}</td>
-                            <td className="text-left py-1.5 font-sans text-emerald-400 text-[11px]">batting</td>
-                            <td className="font-medium text-white">{bat1.runs}</td>
-                            <td className="text-[#a3a9b8]">{bat1.balls}</td>
-                            <td className="text-[#a3a9b8]">{bat1.fours}</td>
-                            <td className="text-[#a3a9b8]">{bat1.sixes}</td>
-                            <td className="text-emerald-400">{bat1.balls > 0 ? ((bat1.runs / bat1.balls) * 100).toFixed(1) : '0.0'}</td>
-                          </tr>
-                          <tr>
-                            <td className="text-left py-1.5 font-sans font-medium text-white">{bat2.name} {!isBat1Striker ? '*' : ''}</td>
-                            <td className="text-left py-1.5 font-sans text-emerald-400 text-[11px]">batting</td>
-                            <td className="font-medium text-white">{bat2.runs}</td>
-                            <td className="text-[#a3a9b8]">{bat2.balls}</td>
-                            <td className="text-[#a3a9b8]">{bat2.fours}</td>
-                            <td className="text-[#a3a9b8]">{bat2.sixes}</td>
-                            <td className="text-emerald-400">{bat2.balls > 0 ? ((bat2.runs / bat2.balls) * 100).toFixed(1) : '0.0'}</td>
-                          </tr>
-                        </>
-                      )}
-                      {dismissedBatsmen.map((db, idx) => (
-                        <tr key={idx} className="text-[#a3a9b8]">
-                          <td className="text-left py-1.5 font-sans">{db.name}</td>
-                          <td className="text-left py-1.5 font-sans text-red-400 text-[11px]">{db.howOut || 'out'}</td>
-                          <td className="text-white">{db.runs}</td>
-                          <td>{db.balls}</td>
-                          <td>{db.fours || 0}</td>
-                          <td>{db.sixes || 0}</td>
-                          <td>{db.balls > 0 ? ((db.runs / db.balls) * 100).toFixed(1) : '0.0'}</td>
-                        </tr>
-                      ))}
-                    </>
-                  ) : (
-                    innings1Data?.battingCard?.map((b, idx) => (
-                      <tr key={idx}>
-                        <td className="text-left py-1.5 font-sans font-medium text-white">{b.name}</td>
-                        <td className="text-left py-1.5 font-sans text-[#7a8296] text-[11px]">{b.howOut || 'not out'}</td>
-                        <td className="font-medium text-white">{b.runs}</td>
-                        <td className="text-[#a3a9b8]">{b.balls}</td>
-                        <td className="text-[#a3a9b8]">{b.fours || 0}</td>
-                        <td className="text-[#a3a9b8]">{b.sixes || 0}</td>
-                        <td className="text-emerald-400">{b.balls > 0 ? ((b.runs / b.balls) * 100).toFixed(1) : '0.0'}</td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-
-              {/* Bowling 1 */}
-              <table className="w-full text-xs text-right">
-                <thead>
-                  <tr className="text-[#7a8296] text-[10px] font-mono uppercase border-b border-white/[0.06]">
-                    <th className="text-left py-1 font-normal">Bowler</th>
-                    <th className="py-1 font-normal">O</th>
-                    <th className="py-1 font-normal">R</th>
-                    <th className="py-1 font-normal">W</th>
-                    <th className="py-1 font-normal">Econ</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/[0.04] font-mono text-[#eef0f5] tabular-nums">
-                  {currentInnings === 1 ? (
-                    currentInningsBowlers.map((bw, idx) => (
-                      <tr key={idx}>
-                        <td className="text-left py-1.5 font-sans font-medium text-white">
-                          {bw.name} {bw.name === bowler.name ? '(current)' : ''}
-                        </td>
-                        <td>{Math.floor(bw.legalBalls / 6)}.{bw.legalBalls % 6}</td>
-                        <td>{bw.runsConceded}</td>
-                        <td className="text-emerald-400 font-medium">{bw.wickets}</td>
-                        <td>{bw.legalBalls > 0 ? ((bw.runsConceded / bw.legalBalls) * 6).toFixed(2) : '0.00'}</td>
-                      </tr>
-                    ))
-                  ) : (
-                    innings1Data?.bowlingCard?.map((bw, idx) => (
-                      <tr key={idx}>
-                        <td className="text-left py-1.5 font-sans font-medium text-white">{bw.name}</td>
-                        <td>{Math.floor(bw.legalBalls / 6)}.{bw.legalBalls % 6}</td>
-                        <td>{bw.runsConceded}</td>
-                        <td className="text-emerald-400 font-medium">{bw.wickets}</td>
-                        <td>{bw.legalBalls > 0 ? ((bw.runsConceded / bw.legalBalls) * 6).toFixed(2) : '0.00'}</td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {/* VIEW 2: 2nd Innings Scorecard */}
-          {(scorecardView === 'INN2' || scorecardView === 'BOTH') && (
-            <div className="p-3 rounded-xl bg-[#11141c] border border-white/[0.06] space-y-3">
-              <div className="flex justify-between items-center text-xs font-mono text-[#a3a9b8] border-b border-white/[0.06] pb-1.5">
-                <span className="text-white font-medium">2nd Innings: {innings2Data ? innings2Data.teamName : (currentInnings === 2 ? currentBattingTeam : currentBowlingTeam)}</span>
-                <span>
-                  {innings2Data
-                    ? `${innings2Data.runs}/${innings2Data.wickets} (${Math.floor(innings2Data.legalBalls / 6)}.${innings2Data.legalBalls % 6} ov)`
-                    : currentInnings === 2
-                    ? `${runs}/${wickets} (${Math.floor(legalBalls / 6)}.${legalBalls % 6} ov)`
-                    : (target ? `Target: ${target} runs` : 'Yet to bat')
-                  }
-                </span>
-              </div>
-
-              {currentInnings === 2 || innings2Data ? (
-                <>
-                  {/* Current Batting Table (2nd Innings) */}
-                  <table className="w-full text-xs text-right mb-2">
-                    <thead>
-                      <tr className="text-[#7a8296] text-[10px] font-mono uppercase border-b border-white/[0.06]">
-                        <th className="text-left py-1 font-normal">Batter</th>
-                        <th className="py-1 font-normal">Status</th>
-                        <th className="py-1 font-normal">R</th>
-                        <th className="py-1 font-normal">B</th>
-                        <th className="py-1 font-normal">4s</th>
-                        <th className="py-1 font-normal">6s</th>
-                        <th className="py-1 font-normal">SR</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/[0.04] font-mono text-[#eef0f5] tabular-nums">
-                      {innings2Data?.battingCard ? (
-                        innings2Data.battingCard.map((b, idx) => (
-                          <tr key={idx}>
-                            <td className="text-left py-1.5 font-sans font-medium text-white">{b.name}</td>
-                            <td className="text-left py-1.5 font-sans text-[#7a8296] text-[11px]">{b.howOut || 'not out'}</td>
-                            <td className="font-medium text-white">{b.runs}</td>
-                            <td className="text-[#a3a9b8]">{b.balls}</td>
-                            <td className="text-[#a3a9b8]">{b.fours || 0}</td>
-                            <td className="text-[#a3a9b8]">{b.sixes || 0}</td>
-                            <td className="text-emerald-400">{b.balls > 0 ? ((b.runs / b.balls) * 100).toFixed(1) : '0.0'}</td>
-                          </tr>
-                        ))
-                      ) : (
-                        <>
-                          {wickets >= maxWicketsAllowed ? (
-                            <tr>
-                              <td className="text-left py-1.5 font-sans font-medium text-white">
-                                {isBat1Striker ? bat2.name : bat1.name} *
-                              </td>
-                              <td className="text-left py-1.5 font-sans text-[#7a8296] text-[11px]">not out</td>
-                              <td className="font-medium text-white">{isBat1Striker ? bat2.runs : bat1.runs}</td>
-                              <td className="text-[#a3a9b8]">{isBat1Striker ? bat2.balls : bat1.balls}</td>
-                              <td className="text-[#a3a9b8]">{isBat1Striker ? bat2.fours : bat1.fours}</td>
-                              <td className="text-[#a3a9b8]">{isBat1Striker ? bat2.sixes : bat1.sixes}</td>
-                              <td className="text-emerald-400">
-                                {(isBat1Striker ? bat2.balls : bat1.balls) > 0 ? (((isBat1Striker ? bat2.runs : bat1.runs) / (isBat1Striker ? bat2.balls : bat1.balls)) * 100).toFixed(1) : '0.0'}
-                              </td>
-                            </tr>
-                          ) : (
-                            <>
-                              <tr>
-                                <td className="text-left py-1.5 font-sans font-medium text-white">{bat1.name} {isBat1Striker ? '*' : ''}</td>
-                                <td className="text-left py-1.5 font-sans text-emerald-400 text-[11px]">batting</td>
-                                <td className="font-medium text-white">{bat1.runs}</td>
-                                <td className="text-[#a3a9b8]">{bat1.balls}</td>
-                                <td className="text-[#a3a9b8]">{bat1.fours}</td>
-                                <td className="text-[#a3a9b8]">{bat1.sixes}</td>
-                                <td className="text-emerald-400">{bat1.balls > 0 ? ((bat1.runs / bat1.balls) * 100).toFixed(1) : '0.0'}</td>
-                              </tr>
-                              <tr>
-                                <td className="text-left py-1.5 font-sans font-medium text-white">{bat2.name} {!isBat1Striker ? '*' : ''}</td>
-                                <td className="text-left py-1.5 font-sans text-emerald-400 text-[11px]">batting</td>
-                                <td className="font-medium text-white">{bat2.runs}</td>
-                                <td className="text-[#a3a9b8]">{bat2.balls}</td>
-                                <td className="text-[#a3a9b8]">{bat2.fours}</td>
-                                <td className="text-[#a3a9b8]">{bat2.sixes}</td>
-                                <td className="text-emerald-400">{bat2.balls > 0 ? ((bat2.runs / bat2.balls) * 100).toFixed(1) : '0.0'}</td>
-                              </tr>
-                            </>
-                          )}
-                          {dismissedBatsmen.map((db, idx) => (
-                            <tr key={idx} className="text-[#a3a9b8]">
-                              <td className="text-left py-1.5 font-sans">{db.name}</td>
-                              <td className="text-left py-1.5 font-sans text-red-400 text-[11px]">{db.howOut || 'out'}</td>
-                              <td className="text-white">{db.runs}</td>
-                              <td>{db.balls}</td>
-                              <td>{db.fours || 0}</td>
-                              <td>{db.sixes || 0}</td>
-                              <td>{db.balls > 0 ? ((db.runs / db.balls) * 100).toFixed(1) : '0.0'}</td>
-                            </tr>
-                          ))}
-                        </>
-                      )}
-                    </tbody>
-                  </table>
-
-                  {/* Current Bowling Table (2nd Innings) */}
-                  <table className="w-full text-xs text-right">
-                    <thead>
-                      <tr className="text-[#7a8296] text-[10px] font-mono uppercase border-b border-white/[0.06]">
-                        <th className="text-left py-1 font-normal">Bowler</th>
-                        <th className="py-1 font-normal">O</th>
-                        <th className="py-1 font-normal">R</th>
-                        <th className="py-1 font-normal">W</th>
-                        <th className="py-1 font-normal">Econ</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/[0.04] font-mono text-[#eef0f5] tabular-nums">
-                      {innings2Data?.bowlingCard ? (
-                        innings2Data.bowlingCard.map((bw, idx) => (
-                          <tr key={idx}>
-                            <td className="text-left py-1.5 font-sans font-medium text-white">{bw.name}</td>
-                            <td>{Math.floor(bw.legalBalls / 6)}.{bw.legalBalls % 6}</td>
-                            <td>{bw.runsConceded}</td>
-                            <td className="text-emerald-400 font-medium">{bw.wickets}</td>
-                            <td>{bw.legalBalls > 0 ? ((bw.runsConceded / bw.legalBalls) * 6).toFixed(2) : '0.00'}</td>
-                          </tr>
-                        ))
-                      ) : (
-                        currentInningsBowlers.map((bw, idx) => (
-                          <tr key={idx}>
-                            <td className="text-left py-1.5 font-sans font-medium text-white">
-                              {bw.name} {bw.name === bowler.name ? '(current)' : ''}
-                            </td>
-                            <td>{Math.floor(bw.legalBalls / 6)}.{bw.legalBalls % 6}</td>
-                            <td>{bw.runsConceded}</td>
-                            <td className="text-emerald-400 font-medium">{bw.wickets}</td>
-                            <td>{bw.legalBalls > 0 ? ((bw.runsConceded / bw.legalBalls) * 6).toFixed(2) : '0.00'}</td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </>
-              ) : (
-                <div className="py-6 text-center text-xs text-[#7a8296] bg-[#0b0d14] rounded-lg border border-white/[0.06]">
-                  <p className="font-medium text-white mb-0.5">2nd innings: {currentBowlingTeam}</p>
-                  <p className="text-[11px] text-[#7a8296]">
-                    Lineup activates once 1st innings finishes
-                  </p>
+              {/* Drawers: Wide */}
+              {activeDrawer === 'WIDE' && (
+                <div className="bg-[#202124] border border-[#3c4043] rounded-xl p-3 mb-3 text-left">
+                  <div className="flex justify-between items-center text-xs text-[#9aa0a6] mb-2 font-mono">
+                    <span>Wide ball penalty</span>
+                    <button onClick={() => setActiveDrawer(null)} className="text-[#9aa0a6] hover:text-white">✕</button>
+                  </div>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {[1, 2, 3, 4, 5].map((w) => (
+                      <button
+                        key={w}
+                        onClick={() => recordDelivery({ runsBat: 0, extraType: 'WIDE', runsExtras: w })}
+                        className="py-2 rounded-lg bg-[#292a2d] hover:bg-[#3c4043] text-[#fde68a] font-mono text-xs border border-[#3c4043] active:scale-95 transition-all"
+                      >
+                        {w === 1 ? 'WD' : `WD+${w - 1}`} ({w})
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
+
+              {/* Drawers: Byes */}
+              {activeDrawer === 'BYES' && (
+                <div className="bg-[#202124] border border-[#3c4043] rounded-xl p-3 mb-3 text-left">
+                  <div className="flex justify-between items-center text-xs text-[#9aa0a6] mb-2 font-mono">
+                    <span>Byes and leg byes</span>
+                    <button onClick={() => setActiveDrawer(null)} className="text-[#9aa0a6] hover:text-white">✕</button>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[1, 2, 3, 4].map((b) => (
+                      <button
+                        key={`b-${b}`}
+                        onClick={() => recordDelivery({ runsBat: 0, extraType: 'BYE', runsExtras: b })}
+                        className="py-2 rounded-lg bg-[#292a2d] hover:bg-[#3c4043] text-[#e8eaed] font-mono text-xs border border-[#3c4043] active:scale-95 transition-all"
+                      >
+                        Bye {b}
+                      </button>
+                    ))}
+                    {[1, 2, 3, 4].map((lb) => (
+                      <button
+                        key={`lb-${lb}`}
+                        onClick={() => recordDelivery({ runsBat: 0, extraType: 'LEG_BYE', runsExtras: lb })}
+                        className="py-2 rounded-lg bg-[#292a2d] hover:bg-[#3c4043] text-[#e8eaed] font-mono text-xs border border-[#3c4043] active:scale-95 transition-all"
+                      >
+                        LB {lb}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Drawers: Rename */}
+              {activeDrawer === 'RENAME' && (
+                <div className="bg-[#202124] border border-[#3c4043] rounded-xl p-3 mb-3 text-left">
+                  <div className="flex justify-between items-center text-xs text-[#9aa0a6] mb-2">
+                    <span>Rename {renameTarget}</span>
+                    <button onClick={() => setActiveDrawer(null)} className="text-[#9aa0a6] hover:text-white">✕</button>
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={renameValue}
+                      onChange={(e) => setRenameValue(e.target.value)}
+                      autoFocus
+                      className="flex-1 px-3 py-1.5 bg-[#292a2d] border border-[#3c4043] rounded-lg text-white text-xs focus:outline-none focus:border-emerald-500"
+                    />
+                    <button
+                      onClick={() => {
+                        if (renameTarget === 'team1') setTeam1(renameValue);
+                        else if (renameTarget === 'team2') setTeam2(renameValue);
+                        else if (renameTarget === 'bat1') setBat1(prev => ({ ...prev, name: renameValue }));
+                        else if (renameTarget === 'bat2') setBat2(prev => ({ ...prev, name: renameValue }));
+                        else if (renameTarget === 'bowler') switchBowler(renameValue);
+                        setActiveDrawer(null);
+                        showToast('Name updated');
+                      }}
+                      className="px-4 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-black font-medium text-xs rounded-lg active:scale-95 transition-all"
+                    >
+                      Save
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Drawers: Settings */}
+              {activeDrawer === 'SETTINGS' && (
+                <div className="bg-[#202124] border border-[#3c4043] rounded-xl p-4 mb-3 text-left space-y-3">
+                  <div className="flex justify-between items-center text-xs font-medium text-white">
+                    <span>Match settings</span>
+                    <button onClick={() => setActiveDrawer(null)} className="text-[#9aa0a6] hover:text-white">✕</button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <label className="text-[#9aa0a6] block mb-1">Batting team</label>
+                      <input
+                        type="text"
+                        value={team1}
+                        onChange={(e) => setTeam1(e.target.value)}
+                        className="w-full py-1.5 px-2.5 bg-[#292a2d] rounded-lg border border-[#3c4043] text-white text-xs focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#9aa0a6] block mb-1">Bowling team</label>
+                      <input
+                        type="text"
+                        value={team2}
+                        onChange={(e) => setTeam2(e.target.value)}
+                        className="w-full py-1.5 px-2.5 bg-[#292a2d] rounded-lg border border-[#3c4043] text-white text-xs focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                  </div>
+                  <div className="text-xs">
+                    <label className="text-[#9aa0a6] block mb-1">Maximum overs</label>
+                    <input
+                      type="number"
+                      value={maxOvers}
+                      onChange={(e) => setMaxOvers(parseInt(e.target.value, 10) || 20)}
+                      className="w-full py-1.5 px-2.5 bg-[#292a2d] rounded-lg border border-[#3c4043] text-white text-xs font-mono focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                  <button
+                    onClick={() => { setActiveDrawer(null); showToast('Settings applied'); }}
+                    className="w-full py-2 bg-emerald-500 hover:bg-emerald-600 text-black font-medium text-xs rounded-lg active:scale-95 transition-all"
+                  >
+                    Apply settings
+                  </button>
+                </div>
+              )}
+
+              {/* Standard Bat Runs Grid */}
+              <div className="grid grid-cols-6 gap-1.5 mb-2">
+                {[0, 1, 2, 3].map((r) => (
+                  <button
+                    key={r}
+                    onClick={() => recordDelivery({ runsBat: r })}
+                    className="py-2 rounded-lg bg-[#292a2d] hover:bg-[#3c4043] text-white font-mono text-sm font-semibold border border-[#3c4043] active:scale-90 transition-all duration-100"
+                  >
+                    {r}
+                  </button>
+                ))}
+                <button
+                  onClick={() => recordDelivery({ runsBat: 4 })}
+                  className="py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-mono text-sm font-bold shadow-[0_0_12px_rgba(59,130,246,0.3)] border border-blue-400/40 active:scale-90 transition-all duration-100"
+                >
+                  4
+                </button>
+                <button
+                  onClick={() => recordDelivery({ runsBat: 6 })}
+                  className="py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-mono text-sm font-bold shadow-[0_0_12px_rgba(168,85,247,0.3)] border border-purple-400/40 active:scale-90 transition-all duration-100"
+                >
+                  6
+                </button>
+              </div>
+
+              {/* Extras & Wicket Row */}
+              <div className="grid grid-cols-4 gap-1.5 mb-2">
+                <button
+                  onClick={() => setActiveDrawer(activeDrawer === 'NO_BALL' ? null : 'NO_BALL')}
+                  className="py-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-semibold text-xs border border-amber-500/30 active:scale-95 transition-all"
+                >
+                  NB
+                </button>
+                <button
+                  onClick={() => setActiveDrawer(activeDrawer === 'WIDE' ? null : 'WIDE')}
+                  className="py-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-semibold text-xs border border-amber-500/30 active:scale-95 transition-all"
+                >
+                  WD
+                </button>
+                <button
+                  onClick={() => setActiveDrawer(activeDrawer === 'BYES' ? null : 'BYES')}
+                  className="py-2 rounded-lg bg-[#292a2d] hover:bg-[#3c4043] text-[#e8eaed] font-semibold text-xs border border-[#3c4043] active:scale-95 transition-all"
+                >
+                  Byes
+                </button>
+                <button
+                  onClick={() => {
+                    if (matchResult) {
+                      showToast('Match is already completed');
+                      return;
+                    }
+                    const currentDismissedCount = dismissedBatsmen.length;
+                    const isLastWicket = (wickets + 1) >= maxWicketsAllowed;
+
+                    const dismissed = isBat1Striker ? bat1 : bat2;
+                    const newDismissedEntry = {
+                      name: dismissed.name,
+                      runs: dismissed.runs,
+                      balls: dismissed.balls + 1,
+                      fours: dismissed.fours,
+                      sixes: dismissed.sixes,
+                      howOut: 'c & b Bowler'
+                    };
+                    const updatedDismissedList = [...dismissedBatsmen, newDismissedEntry];
+                    setDismissedBatsmen(updatedDismissedList);
+
+                    if (isLastWicket) {
+                      recordDelivery({
+                        isWicket: true,
+                        wicketType: 'BOWLED',
+                        incomingDismissedList: updatedDismissedList
+                      });
+                      showToast('All out');
+                    } else {
+                      const nextBatter = prompt('Wicket. Enter new batter name:', `Batter ${currentDismissedCount + 3}`);
+                      if (nextBatter !== null) {
+                        const newBatterObj = {
+                          name: nextBatter.trim() || `Batter ${currentDismissedCount + 3}`,
+                          runs: 0,
+                          balls: 0,
+                          fours: 0,
+                          sixes: 0,
+                          howOut: 'not out'
+                        };
+                        if (isBat1Striker) setBat1(newBatterObj);
+                        else setBat2(newBatterObj);
+
+                        recordDelivery({
+                          isWicket: true,
+                          wicketType: 'BOWLED',
+                          incomingDismissedList: updatedDismissedList
+                        });
+                      }
+                    }
+                  }}
+                  className="py-2 rounded-lg bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white font-bold text-xs border border-red-400/40 active:scale-95 transition-all uppercase"
+                >
+                  Wicket
+                </button>
+              </div>
+
+              {/* Control Row */}
+              <div className="grid grid-cols-5 gap-1.5 text-[11px]">
+                <button onClick={() => setIsBat1Striker(prev => !prev)} className="py-1.5 rounded-lg bg-[#292a2d] hover:bg-[#3c4043] text-[#9aa0a6] hover:text-white border border-[#3c4043] active:scale-95 transition-all">Swap</button>
+                <button onClick={handleUndo} className="py-1.5 rounded-lg bg-[#292a2d] hover:bg-[#3c4043] text-[#9aa0a6] hover:text-white border border-[#3c4043] active:scale-95 transition-all">Undo</button>
+                <button onClick={handleSwitchInnings} className="py-1.5 rounded-lg bg-[#292a2d] hover:bg-[#3c4043] text-sky-400 font-semibold border border-sky-500/30 active:scale-95 transition-all">{currentInnings === 1 ? 'End Inn' : 'Finish'}</button>
+                <button onClick={() => setActiveDrawer(activeDrawer === 'SETTINGS' ? null : 'SETTINGS')} className="py-1.5 rounded-lg bg-[#292a2d] hover:bg-[#3c4043] text-[#9aa0a6] hover:text-white border border-[#3c4043] active:scale-95 transition-all">Settings</button>
+                <button onClick={() => { if (window.confirm('Reset this match to zero?')) createNewCleanMatch(team1, team2, maxOvers); }} className="py-1.5 rounded-lg bg-[#292a2d] hover:bg-[#3c4043] text-red-400 border border-red-500/20 active:scale-95 transition-all">Reset</button>
+              </div>
             </div>
-          )}
-
-        </div>
-
-      </div>
-
-    )}
+          }
+        />
+      )}
 
       {/* QR Code Sharing Modal */}
       {matchCode && (
