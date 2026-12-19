@@ -59,7 +59,7 @@ export default function TournamentsPage() {
 
         <button
           onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#00D68F] hover:bg-[#B8FF5A] text-black font-black text-xs uppercase shadow-neon transition-all"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-black font-semibold transition-colors"
         >
           <PlusCircle size={16} />
           Create Tournament
@@ -184,7 +184,7 @@ export default function TournamentsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-[#00D68F] text-black text-xs font-black shadow-neon"
+                  className="flex-1 py-2.5 rounded-xl bg-emerald-500 text-black text-xs font-semibold"
                 >
                   Create
                 </button>

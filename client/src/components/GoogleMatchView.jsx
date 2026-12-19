@@ -12,10 +12,13 @@ import {
   Award,
   User
 } from 'lucide-react';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
-import { GlassBadge } from '@/components/liquid-glass/glass-badge';
-import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
+import {
+  GlassButton,
+  GlassTabs,
+  GlassBadge,
+  GlassButtonGroup,
+  GlassButtonGroupItem
+} from '@/components/liquid-glass';
 
 // Generate a consistent team color & short code from team name
 function getTeamMeta(name = 'Team') {
@@ -330,7 +333,7 @@ export default function GoogleMatchView({
   };
 
   return (
-    <div className="w-full max-w-[660px] mx-auto bg-gradient-to-b from-[#161b26] via-[#12161f] to-[#0f131b] text-[#e8eaed] rounded-2xl overflow-hidden border border-white/[0.1] shadow-[0_20px_60px_rgba(0,0,0,0.65)] text-left font-sans relative">
+    <div className="w-full max-w-[660px] mx-auto bg-gradient-to-b from-[#161b26] via-[#12161f] to-[#0f131b] text-[#e8eaed] rounded-2xl overflow-hidden border border-white/[0.1] shadow-[0_24px_70px_rgba(0,0,0,0.55)] text-left font-sans relative animate-scale-in">
       {/* Stadium Floodlight Top Accent */}
       <div className="h-[2px] w-full bg-gradient-to-r from-emerald-500/80 via-cyan-400/80 to-blue-500/80" />
 
@@ -338,7 +341,7 @@ export default function GoogleMatchView({
       <div className="bg-[#181d29]/90 px-4 py-3 flex items-center justify-between gap-2 border-b border-white/[0.08]">
         <div className="flex items-center gap-3 min-w-0">
           <GlassButton
-            material="tinted"
+            material="clear"
             size="sm"
             onClick={onExit}
             aria-label="Back to matches"
@@ -357,23 +360,22 @@ export default function GoogleMatchView({
           <GlassButtonGroup
             aria-label="Match actions"
             size="sm"
-            material="tinted"
+            material="clear"
             className="bg-white/10 text-white"
           >
             {isAuthorizedCreator && (
               <GlassButtonGroupItem
                 onClick={onToggleSpectator}
-                reveal={isSpectatorMode ? 'Scorer' : 'Preview'}
                 aria-label={isSpectatorMode ? 'Switch to Scorer Controls' : 'Preview Spectator View'}
               >
-                {isSpectatorMode ? <Edit3 /> : <Eye />}
+                {isSpectatorMode ? <Edit3 size={14} /> : <Eye size={14} />}
               </GlassButtonGroupItem>
             )}
             <GlassButtonGroupItem onClick={onOpenQR} aria-label="Match QR">
-              <QrCode />
+              <QrCode size={14} />
             </GlassButtonGroupItem>
             <GlassButtonGroupItem onClick={onExit} aria-label="Close">
-              <X />
+              <X size={14} />
             </GlassButtonGroupItem>
           </GlassButtonGroup>
         </div>
@@ -427,7 +429,7 @@ export default function GoogleMatchView({
           </div>
           <div className="flex items-center gap-2">
             {isFreeHit && (
-              <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-semibold uppercase tracking-wide animate-pulse">
+              <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-semibold uppercase tracking-wide">
                 Free Hit
               </span>
             )}
@@ -519,7 +521,7 @@ export default function GoogleMatchView({
         </div>
       )}
 
-      {/* Primary 2-Tab Bar: Summary | Scorecard (Balanced Spacing with Liquid Glass Lens) */}
+      {/* Primary 2-Tab Bar: Summary | Scorecard */}
       <div className="px-4 py-2.5 bg-[#161b26] border-t border-b border-white/[0.08]">
         <GlassTabs
           aria-label="Match sections"
@@ -737,7 +739,7 @@ export default function GoogleMatchView({
               value={String(scorecardInnTab)}
               onValueChange={(v) => setScorecardInnTab(Number(v))}
               size="sm"
-              highlightClassName="bg-emerald-500/25"
+              highlightClassName="bg-emerald-400/25"
               options={[
                 { value: '1', label: inn1.teamName },
                 { value: '2', label: inn2.teamName }
@@ -933,21 +935,16 @@ export default function GoogleMatchView({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <GlassButtonGroup
-            aria-label="Broadcast actions"
-            size="sm"
-            material="tinted"
-            className="bg-white/10 text-white"
-          >
-            <GlassButtonGroupItem onClick={onShare}>
-              <Share2 />
+          <ButtonGroup aria-label="Broadcast actions">
+            <ButtonGroupItem onClick={onShare}>
+              <Share2 size={14} />
               <span>Share</span>
-            </GlassButtonGroupItem>
-            <GlassButtonGroupItem onClick={onRefresh}>
-              <RefreshCw />
+            </ButtonGroupItem>
+            <ButtonGroupItem onClick={onRefresh}>
+              <RefreshCw size={14} />
               <span>Refresh</span>
-            </GlassButtonGroupItem>
-          </GlassButtonGroup>
+            </ButtonGroupItem>
+          </ButtonGroup>
         </div>
       </div>
     </div>

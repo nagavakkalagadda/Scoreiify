@@ -15,8 +15,9 @@
   }
 }
 
-/* Hairline borders & surfaces */
-.surface-card {
+/* Surfaces — the single source of truth for cards & panels. */
+.surface-card,
+.glass-panel {
   background-color: #11141c;
   border: 1px solid rgba(238, 240, 245, 0.08);
 }
@@ -24,6 +25,21 @@
 .surface-raised {
   background-color: #1a1e28;
   border: 1px solid rgba(238, 240, 245, 0.08);
+}
+
+/* Inputs & controls */
+.glass-input,
+.input {
+  background-color: #0b0d14;
+  border: 1px solid rgba(238, 240, 245, 0.12);
+  color: #eef0f5;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.glass-input:focus,
+.input:focus {
+  border-color: #00d68f;
 }
 
 /* Delivery badges (Vivid stadium cricket colors) */
@@ -43,28 +59,24 @@
   background-color: #0f2759;
   color: #93c5fd;
   border: 1px solid #3b82f6;
-  box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
 }
 
 .badge-six {
   background-color: #3b0764;
   color: #e9d5ff;
   border: 1px solid #a855f7;
-  box-shadow: 0 0 10px rgba(168, 85, 247, 0.35);
 }
 
 .badge-wicket {
   background-color: #581010;
   color: #fecaca;
   border: 1px solid #ef4444;
-  box-shadow: 0 0 10px rgba(239, 68, 68, 0.35);
 }
 
 .badge-extra {
   background-color: #451a03;
   color: #fde68a;
   border: 1px solid #f59e0b;
-  box-shadow: 0 0 8px rgba(245, 158, 11, 0.3);
 }
 
 .badge-fh {
@@ -80,4 +92,34 @@
 }
 .btn-interactive:active {
   transform: translateY(1px) scale(0.96);
+}
+
+/* Entrance animations (respect reduced motion) */
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.animate-fade-in-up {
+  animation: fade-in-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out both;
+}
+.animate-scale-in {
+  animation: scale-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in-up,
+  .animate-fade-in,
+  .animate-scale-in {
+    animation: none;
+  }
 }

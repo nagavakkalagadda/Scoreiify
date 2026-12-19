@@ -97,7 +97,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 rounded-xl bg-[#00D68F] hover:bg-[#B8FF5A] text-black font-black text-xs uppercase tracking-wider shadow-neon transition-all"
+            className="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-black font-semibold transition-colors"
           >
             {loading ? 'Creating Account...' : 'Complete Registration'}
           </button>

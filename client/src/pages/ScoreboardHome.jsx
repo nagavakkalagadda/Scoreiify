@@ -14,11 +14,15 @@ import {
 import BallBadge from '../components/BallBadge';
 import QRCodeModal from '../components/QRCodeModal';
 import GoogleMatchView from '../components/GoogleMatchView';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassActionButton } from '@/components/liquid-glass/glass-action-button';
-import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
-import { GlassBadge } from '@/components/liquid-glass/glass-badge';
-import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
+import {
+  GlassButton,
+  GlassActionButton,
+  GlassTabs,
+  GlassBadge,
+  GlassCard,
+  GlassButtonGroup,
+  GlassButtonGroupItem
+} from '@/components/liquid-glass';
 import {
   RotateCcw,
   Share2,
@@ -1204,13 +1208,13 @@ export default function ScoreboardHome() {
 
       {/* View Switch: Welcome Gateway vs Stadium Scoreboard */}
       {isGatewayView ? (
-        <div className="w-full max-w-[560px] bg-[#11141c] border border-white/[0.08] rounded-2xl p-6 sm:p-8 text-left relative">
+        <GlassCard className="w-full max-w-[560px] rounded-2xl p-6 sm:p-8 text-left animate-fade-in-up">
           {/* Brand Header */}
           <div className="flex items-center justify-between pb-6 mb-6 border-b border-white/[0.08]">
             <div>
               <div className="flex items-center gap-2.5">
                 <span className="font-semibold text-lg text-white tracking-tight">SCOREIIFY</span>
-                <GlassBadge className="bg-emerald-500 text-black" dotColor="#000000">
+                <GlassBadge className="bg-emerald-500/90 text-white">
                   Live
                 </GlassBadge>
               </div>
@@ -1231,7 +1235,7 @@ export default function ScoreboardHome() {
               }}
               size="lg"
               className="flex w-full justify-around"
-              highlightClassName="bg-emerald-500/30"
+              highlightClassName="bg-emerald-400/40"
               options={[
                 { value: 'WATCH', label: 'Watch match' },
                 { value: 'NEW', label: 'Start match' }
@@ -1275,11 +1279,10 @@ export default function ScoreboardHome() {
                 <GlassButton
                   type="submit"
                   material="tinted"
-                  size="md"
+                  size="lg"
                   disabled={gatewayWatchCode.trim().length !== 6}
                   icon={<Eye />}
-                  iconPosition="start"
-                  className="w-full bg-emerald-500 text-black"
+                  className="w-full bg-emerald-500 text-black disabled:opacity-40"
                 >
                   Watch live match
                 </GlassButton>
@@ -1332,7 +1335,7 @@ export default function ScoreboardHome() {
                       }}
                       size="sm"
                       className="w-full"
-                      highlightClassName="bg-sky-500/35"
+                      highlightClassName="bg-sky-400/35"
                       options={[5, 10, 15, 20, 50].map((ov) => ({
                         value: String(ov),
                         label: `${ov} ov`
@@ -1362,11 +1365,11 @@ export default function ScoreboardHome() {
                 <GlassActionButton
                   type="button"
                   material="tinted"
-                  size="md"
+                  size="lg"
                   className="w-full bg-sky-500 text-white"
                   pendingLabel="Creating"
                   successLabel="Created"
-                  errorLabel="Enter teams"
+                  errorLabel="Enter team names"
                   onAction={async () => {
                     if (!gatewayTeam1.trim() || !gatewayTeam2.trim()) {
                       setWatchCodeError('Please enter team names for both Team 1 and Team 2.');
@@ -1452,7 +1455,7 @@ export default function ScoreboardHome() {
               </div>
             )}
           </div>
-        </div>
+        </GlassCard>
       ) : (
         <GoogleMatchView
           matchCode={matchCode}
@@ -1663,15 +1666,15 @@ export default function ScoreboardHome() {
                 </div>
               )}
 
-              {/* Standard Bat Runs Grid (Liquid Glass Buttons, >= 8px gap) */}
+              {/* Standard Bat Runs Grid */}
               <div className="grid grid-cols-6 gap-2 mb-2">
                 {[0, 1, 2, 3].map((r) => (
                   <GlassButton
                     key={r}
-                    material="tinted"
+                    material="clear"
                     size="md"
                     onClick={() => recordDelivery({ runsBat: r })}
-                    className="w-full !px-0 rounded-xl bg-white/10 text-white font-mono"
+                    className="w-full !px-0 rounded-xl"
                   >
                     {r}
                   </GlassButton>
@@ -1680,7 +1683,7 @@ export default function ScoreboardHome() {
                   material="tinted"
                   size="md"
                   onClick={() => recordDelivery({ runsBat: 4 })}
-                  className="w-full !px-0 rounded-xl bg-blue-600 text-white font-mono"
+                  className="w-full !px-0 rounded-xl bg-blue-500 text-white"
                 >
                   4
                 </GlassButton>
@@ -1688,7 +1691,7 @@ export default function ScoreboardHome() {
                   material="tinted"
                   size="md"
                   onClick={() => recordDelivery({ runsBat: 6 })}
-                  className="w-full !px-0 rounded-xl bg-purple-600 text-white font-mono"
+                  className="w-full !px-0 rounded-xl bg-purple-500 text-white"
                 >
                   6
                 </GlassButton>
@@ -1700,7 +1703,7 @@ export default function ScoreboardHome() {
                   material="tinted"
                   size="md"
                   onClick={() => setActiveDrawer(activeDrawer === 'NO_BALL' ? null : 'NO_BALL')}
-                  className="w-full !px-0 rounded-xl bg-amber-500/25 text-amber-200"
+                  className="w-full !px-0 rounded-xl bg-amber-500/30 text-amber-100"
                 >
                   NB
                 </GlassButton>
@@ -1708,15 +1711,15 @@ export default function ScoreboardHome() {
                   material="tinted"
                   size="md"
                   onClick={() => setActiveDrawer(activeDrawer === 'WIDE' ? null : 'WIDE')}
-                  className="w-full !px-0 rounded-xl bg-amber-500/25 text-amber-200"
+                  className="w-full !px-0 rounded-xl bg-amber-500/30 text-amber-100"
                 >
                   WD
                 </GlassButton>
                 <GlassButton
-                  material="tinted"
+                  material="clear"
                   size="md"
                   onClick={() => setActiveDrawer(activeDrawer === 'BYES' ? null : 'BYES')}
-                  className="w-full !px-0 rounded-xl bg-white/10 text-white"
+                  className="w-full !px-0 rounded-xl"
                 >
                   Byes
                 </GlassButton>
@@ -1772,19 +1775,19 @@ export default function ScoreboardHome() {
                       }
                     }
                   }}
-                  className="w-full !px-0 rounded-xl bg-rose-600 text-white uppercase tracking-wide"
+                  className="w-full !px-0 rounded-xl bg-rose-600 text-white"
                 >
                   Wicket
                 </GlassButton>
               </div>
 
-              {/* Control Row (Liquid Glass Button Group) */}
+              {/* Control Row */}
               <div className="flex justify-center">
                 <GlassButtonGroup
                   aria-label="Scorer utilities"
                   size="sm"
-                  material="tinted"
-                  className="w-full justify-between bg-white/10 text-white"
+                  material="clear"
+                  className="w-full justify-between"
                 >
                   <GlassButtonGroupItem onClick={() => setIsBat1Striker(prev => !prev)}>
                     Swap
@@ -1798,7 +1801,10 @@ export default function ScoreboardHome() {
                   <GlassButtonGroupItem onClick={() => setActiveDrawer(activeDrawer === 'SETTINGS' ? null : 'SETTINGS')}>
                     Settings
                   </GlassButtonGroupItem>
-                  <GlassButtonGroupItem onClick={() => { if (window.confirm('Reset this match to zero?')) createNewCleanMatch(team1, team2, maxOvers); }}>
+                  <GlassButtonGroupItem
+                    onClick={() => { if (window.confirm('Reset this match to zero?')) createNewCleanMatch(team1, team2, maxOvers); }}
+                    className="text-rose-300 hover:bg-rose-500/20"
+                  >
                     Reset
                   </GlassButtonGroupItem>
                 </GlassButtonGroup>
